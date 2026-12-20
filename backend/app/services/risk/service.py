@@ -35,6 +35,7 @@ from app.services.risk.facts import (
     phrase_evidence,
     prose_claims,
 )
+from app.services.risk.facts_ar import extract_arabic_facts, has_arabic
 from app.services.risk.nli import ProseJudge, default_judge
 from app.services.risk.register import DocumentFacts, Register, build_register
 from app.services.tenancy.service import Principal
@@ -126,7 +127,12 @@ class RiskService:
                             }
                         )
                     )
-                for item in extract_facts(chunk.content, default_subject=reference):
+                extracted = list(extract_facts(chunk.content, default_subject=reference))
+                if has_arabic(chunk.content):
+                    # A second pass with Arabic grammar and vocabulary. The English pass
+                    # still runs, because a bilingual document mixes both in one page.
+                    extracted += extract_arabic_facts(chunk.content, default_subject=reference)
+                for item in extracted:
                     facts.append(
                         type(item)(
                             **{

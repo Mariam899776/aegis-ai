@@ -684,6 +684,11 @@ API is.
   still unproven is an Arabic *scan*: the language pack is absent on the development machine and
   present in the CI image, so this milestone runs a scanned Arabic document through OCR in CI and
   asserts the extracted text, closing the risk R11 entry instead of carrying it again.
+- **Arabic as a first-class path, not a translation of the English one.** Fact extraction from
+  Arabic sentences with the same evidence and page requirements the English path has, and a
+  published measure rather than a claim: docs/ARABIC.md records that the Arabic supplier letter
+  yields 5 of the 8 facts a reader can point at, and names the two misses and the wrong-party
+  subject defect. The measured count is the deliverable; parity is not claimed.
 - `SECURITY.md` updated with evidence for each control.
 
 **Acceptance**: every control in SECURITY.md maps to a passing test or a documented operational
