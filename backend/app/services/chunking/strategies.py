@@ -25,7 +25,31 @@ from typing import Protocol
 from app.services.chunking.base import ChunkDraft, Chunker, ChunkingConfig, split_long_text
 from app.services.ingestion.parsers.base import ParsedPage
 
-HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
+#: A heading, in either of the two forms the corpus uses. Markdown headings were the only
+#: form this recognised, so every PDF and text document - which number their clauses instead
+#: of marking them with hashes - produced chunks with an empty section path, and every
+#: citation read "page 1 · no section" on a contract that numbers its sections. The headings
+#: were in the parsed text all along.
+HEADING = re.compile(
+    r"^(?:"
+    r"(?P<hashes>#{1,6})\s+(?P<markdown>.+)$"
+    r"|"
+    r"(?P<number>\d+(?:\.\d+)*)\.?\s+(?P<numbered>[^\n]{2,80})$"
+    r")"
+)
+
+
+def heading(raw: str) -> tuple[int, str] | None:
+    """The heading's depth and title, or None when the line is not a heading."""
+    match = HEADING.match(raw.strip())
+    if match is None:
+        return None
+    if match.group("hashes"):
+        return len(match.group("hashes")), match.group("markdown").strip()
+    title = match.group("numbered").strip()
+    if len(title.split()) > 12:
+        return None
+    return match.group("number").count(".") + 1, f"{match.group('number')} {title}"
 
 
 class FixedOverlapChunker(Chunker):
@@ -116,11 +140,11 @@ class StructureAwareChunker(Chunker):
 
         for page in pages:
             for raw_line in page.text.splitlines():
-                match = HEADING.match(raw_line.strip())
-                if match:
+                match = heading(raw_line)
+                if match is not None:
                     flush()
-                    depth = len(match.group(1))
-                    headings = headings[: depth - 1] + [match.group(2).strip()]
+                    depth, title = match
+                    headings = headings[: depth - 1] + [title]
                     continue
                 if raw_line.strip():
                     section_buffer.append(raw_line.strip())

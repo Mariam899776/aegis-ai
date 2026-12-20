@@ -32,7 +32,7 @@ from app.db.models import AgentRun, Chunk
 from app.db.models.enums import AgentRunStatus
 from app.db.session import session_scope
 from app.services import audit
-from app.services.agent.composition import with_disagreement_notice
+from app.services.agent.composition import compose_answer
 from app.services.agent.graph import RECURSION_LIMIT, AgentContext, build_graph
 from app.services.agent.state import AgentConfig
 from app.services.answering.composer import Composer, ExtractiveComposer
@@ -316,9 +316,7 @@ class AgentRunner:
             accepted = [claim for claim in run.claims if claim.get("valid")]
             if accepted:
                 run.status = AgentRunStatus.ANSWERED
-                run.answer_text = with_disagreement_notice(
-                    " ".join(str(claim["text"]) for claim in accepted), accepted
-                )
+                run.answer_text = compose_answer(accepted)
                 run.abstention_reason = None
             else:
                 run.status = AgentRunStatus.ABSTAINED

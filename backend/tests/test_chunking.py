@@ -124,3 +124,33 @@ def test_a_chunk_does_not_end_mid_sentence() -> None:
     assert bodies, "nothing chunked"
     for body in bodies[:-1]:
         assert body.rstrip().endswith((".", ":", ";")), body[-60:]
+
+
+def test_numbered_headings_populate_the_section_path() -> None:
+    """A contract numbers its clauses; a citation that says "no section" is barely checkable.
+
+    The structure-aware chunker only recognised Markdown headings, so every PDF and text
+    document produced chunks with an empty section path even though the headings were in the
+    parsed text.
+    """
+    from app.services.chunking.base import ChunkingConfig
+    from app.services.chunking.strategies import StructureAwareChunker
+
+    page = ParsedPage(
+        number=1,
+        text=(
+            "1. Parties\n"
+            "This contract is between Northwind Industrial Group and Al-Noor Logistics.\n"
+            "2. Term and value\n"
+            "The contract runs from 1 February 2025 to 31 January 2026.\n"
+            "4.2 Delivery penalties\n"
+            "The penalty for late delivery is 2% of the monthly value.\n"
+        ),
+    )
+    drafts = StructureAwareChunker().chunk([page], ChunkingConfig())
+    bodies = [draft for draft in drafts if not draft.metadata.get("is_parent")]
+    assert bodies, "nothing chunked"
+    penalty = [draft for draft in bodies if "2% of the monthly value" in draft.content]
+    assert penalty, [draft.content[:60] for draft in bodies]
+    assert penalty[0].section_path, "the section path is empty"
+    assert any("Delivery penalties" in part for part in penalty[0].section_path)

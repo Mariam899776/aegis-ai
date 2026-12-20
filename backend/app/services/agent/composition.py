@@ -106,9 +106,31 @@ def disagreement_notice(claims: list[dict[str, Any]]) -> str | None:
     return None
 
 
-def with_disagreement_notice(answer: str, claims: list[dict[str, Any]]) -> str:
-    """The answer, with the disagreement stated first when there is one."""
+#: A heading that leaked into a claim's text, the way the source wrote it: "4.2 Delivery
+#: penalties The penalty for late delivery is 1.5% ...". The heading belongs in the citation,
+#: not in the answer sentence.
+LEADING_HEADING = re.compile(r"^\d+(?:\.\d+)*\.?\s+[A-Z][^.]{2,60}?\s+(?=[A-Z])")
+
+
+def clean_claim_text(text: str) -> str:
+    """A claim without a heading glued to its front."""
+    stripped = LEADING_HEADING.sub("", text.strip(), count=1)
+    return stripped or text.strip()
+
+
+def compose_answer(claims: list[dict[str, Any]]) -> str | None:
+    """The answer prose: the disagreement if there is one, then the best-supported sentence.
+
+    Not a stitched paragraph. The evidence is rendered beside the answer as cards with their
+    own pages and quotes, so repeating every passage in the prose made the answer a passage
+    dump followed by the same passages again. The prose says what the run concludes; the cards
+    carry the quotes a reader can check.
+    """
+    if not claims:
+        return None
+    ordered = sorted(claims, key=lambda claim: float(claim.get("score") or 0.0), reverse=True)
+    best = clean_claim_text(str(ordered[0].get("text") or ordered[0].get("quote") or ""))
     notice = disagreement_notice(claims)
     if notice is None:
-        return answer
-    return f"{notice} {answer}".strip()
+        return best
+    return f"{notice} {best}".strip()

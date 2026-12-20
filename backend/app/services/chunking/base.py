@@ -72,19 +72,20 @@ def split_long_text(text: str, max_chars: int, overlap: int = 0) -> list[str]:
     remaining = text
     while len(remaining) > max_chars:
         window = remaining[:max_chars]
-        # Prefer the strongest boundary available, in order. Taking the furthest
-        # of the three would pick a line wrap over an earlier sentence end, and a
-        # chunk that ends mid-sentence produces a citation that stops mid-sentence.
-        floor = max_chars // 2
+        # Prefer the strongest boundary available, in order: a paragraph break, then a
+        # sentence end, then a line wrap, then a word. The previous order fell through to a
+        # line wrap whenever the last sentence end sat before the halfway point, and a line
+        # wrap is where a sentence continues - so the chunk ended mid-sentence and its
+        # citation stopped mid-sentence. A shorter chunk is the better trade.
         cut = window.rfind("\n\n")
         keep = cut
-        if cut < floor:
+        if cut <= 0:
             cut = window.rfind(". ")
             keep = cut + 1 if cut > 0 else cut
-        if cut < floor:
+        if cut <= 0:
             cut = window.rfind("\n")
             keep = cut
-        if cut < floor:
+        if cut <= 0:
             cut = window.rfind(" ")
             keep = cut
         if cut <= 0:

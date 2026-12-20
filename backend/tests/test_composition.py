@@ -9,7 +9,11 @@ from __future__ import annotations
 
 import pytest
 
-from app.services.agent.composition import disagreement_notice, with_disagreement_notice
+from app.services.agent.composition import (
+    clean_claim_text,
+    compose_answer,
+    disagreement_notice,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -30,13 +34,23 @@ def test_two_documents_stating_different_rates_produce_a_notice() -> None:
     assert "register reports the contradiction" in notice
 
 
-def test_the_notice_comes_first_in_the_answer() -> None:
+def test_the_notice_comes_first_and_the_answer_is_one_sentence() -> None:
     claims = [
         claim("The penalty is 2%.", "Contract A"),
         claim("The penalty applied was 1.5%.", "Audit B"),
     ]
-    answer = with_disagreement_notice("The penalty is 2%. The penalty applied was 1.5%.", claims)
+    answer = compose_answer(claims)
+    assert answer is not None
     assert answer.startswith("The documents disagree on the rate:")
+    # One conclusion, not a stitched paragraph: the cards carry the quotes.
+    assert answer.count(". ") <= 2
+
+
+def test_a_heading_glued_to_a_claim_is_not_part_of_the_answer() -> None:
+    assert (
+        clean_claim_text("4.2 Delivery penalties The penalty for late delivery is 1.5%.")
+        == "The penalty for late delivery is 1.5%."
+    )
 
 
 def test_evidence_that_agrees_is_left_alone() -> None:
@@ -45,7 +59,7 @@ def test_evidence_that_agrees_is_left_alone() -> None:
         claim("A 2% penalty applies.", "Contract B"),
     ]
     assert disagreement_notice(claims) is None
-    assert with_disagreement_notice("The penalty is 2%.", claims) == "The penalty is 2%."
+    assert compose_answer(claims) == "The penalty is 2%."
 
 
 def test_one_document_contradicting_itself_is_not_a_disagreement_between_sources() -> None:
