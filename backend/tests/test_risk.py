@@ -13,7 +13,7 @@ import uuid
 import pytest
 
 from app.services.risk.contradictions import coverage, find_contradictions
-from app.services.risk.facts import extract_facts
+from app.services.risk.facts import audit_finding, extract_facts
 
 pytestmark = pytest.mark.unit
 
@@ -477,6 +477,82 @@ def test_a_recurrence_without_a_sentence_does_not_invent_a_page() -> None:
     assert all(entry.page is None for entry in item.evidence)
 
 
+# --------------------------------------------------- how a contract states its term
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "The contract runs from 1 February 2025 to 31 January 2026.",
+        "This agreement is valid from 1 February 2025 until 31 January 2026.",
+        "The term is from 1 February 2025 through 31 January 2026.",
+        "The contract is in force from 1 February 2025 up to 31 January 2026.",
+    ],
+)
+def test_a_stated_term_yields_an_effective_date_and_an_expiry(sentence: str) -> None:
+    """The ordinary way a contract states its term, in the four phrasings the corpus uses."""
+    facts = extract_facts(sentence, default_subject="NW-C-2025-014")
+    assert [(item.attribute, item.value) for item in facts] == [
+        ("effective_date", "2025-02-01"),
+        ("expiry_date", "2026-01-31"),
+    ]
+
+
+def test_a_term_and_a_value_in_one_sentence_are_read_separately() -> None:
+    facts = extract_facts(
+        "The contract runs from 1 February 2025 to 31 January 2026. Its total value is "
+        "EGP 4,850,000, invoiced monthly in arrears.",
+        default_subject="NW-C-2025-014",
+    )
+    assert {(item.attribute, item.value) for item in facts} == {
+        ("effective_date", "2025-02-01"),
+        ("expiry_date", "2026-01-31"),
+        ("contract_value", "4850000.00 EGP"),
+    }
+
+
+def test_an_expiry_phrased_without_the_word_expires_is_still_read() -> None:
+    facts = extract_facts("The agreement expires 31 January 2026.", default_subject="NW-C-1")
+    assert [(item.attribute, item.value) for item in facts] == [("expiry_date", "2026-01-31")]
+
+
+@pytest.mark.parametrize(
+    ("text", "open_", "reason"),
+    [
+        (
+            "Finding 1. The delivery penalty was calculated at 1.5% of the monthly value, "
+            "which does not match the rate stated in the contract.",
+            True,
+            "the document states a finding and records no closure",
+        ),
+        (
+            "Finding 1 remains open. The penalty calculation does not match the contract.",
+            True,
+            "the document states the finding is still open",
+        ),
+        (
+            "Finding 1. The penalty calculation was wrong. This finding was closed on "
+            "4 November 2025 after remediation.",
+            False,
+            "the document records its findings as closed",
+        ),
+        (
+            "This review covered procurement for the period 1 July to 30 September.",
+            False,
+            "the document states no finding",
+        ),
+    ],
+)
+def test_an_audit_finding_is_open_only_when_the_document_says_so_or_records_no_closure(
+    text: str, open_: bool, reason: str
+) -> None:
+    """Silence is not a clean bill of health, and a closure is not an open finding."""
+    is_open, quote, why = audit_finding(text)
+    assert (is_open, why) == (open_, reason)
+    if open_:
+        assert quote
+
+
 # ------------------------------------------------------------- against the database
 
 
@@ -577,6 +653,36 @@ def test_a_review_is_recorded_and_an_impossible_transition_is_refused(
     assert len(entries) == 2
     assert entries[-1].details["from"] == "reviewing"
     assert entries[-1].details["to"] == "accepted"
+
+
+@pytest.mark.integration
+@requires_db
+def test_the_corpus_contracts_state_their_term_and_the_audit_report_its_findings(
+    api: TestClient, register_org, db: Session
+) -> None:
+    """The corpus, read end to end: a term stated as a range, and a finding left open."""
+    owner = register_org()
+    for name, kind in (
+        ("contract-alnoor-logistics-2025.pdf", "contract"),
+        ("audit-report-2025-q4-procurement.pdf", "audit_report"),
+    ):
+        with (CORPUS / name).open("rb") as handle:
+            uploaded = api.post(
+                "/api/v1/documents",
+                headers=owner["headers"],
+                files={"file": (name, handle, "application/octet-stream")},
+                data={"document_type": kind},
+            )
+        assert uploaded.status_code == 201, uploaded.text
+
+    built = api.post("/api/v1/risks/register", headers=owner["headers"])
+    assert built.status_code == 200, built.text
+    listed = api.get("/api/v1/risks", headers=owner["headers"]).json()
+    codes = {item["code"] for item in listed}
+    assert "contract_expired" in codes, listed
+    assert "open_audit_finding" in codes, listed
+    finding = [item for item in listed if item["code"] == "open_audit_finding"][0]
+    assert "no closure" in finding["rationale"]
 
 
 @pytest.mark.integration

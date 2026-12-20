@@ -26,9 +26,9 @@ from app.db.models.enums import RiskStatus
 from app.services import audit
 from app.services.risk.contradictions import Contradiction, find_contradictions
 from app.services.risk.facts import (
-    OPEN_FINDING,
     SUBJECT_PATTERNS,
     UNRESOLVED_CAUSE,
+    audit_finding,
     equipment_mentions,
     extract_facts,
     phrase_evidence,
@@ -128,10 +128,8 @@ class RiskService:
                 if "incident" in document_type
                 else (False, "")
             )
-            open_finding, finding_quote = (
-                phrase_evidence(text, OPEN_FINDING)
-                if document_type == "audit_report"
-                else (False, "")
+            open_finding, finding_quote, finding_reason = (
+                audit_finding(text) if document_type == "audit_report" else (False, "", "")
             )
             collected.append(
                 DocumentFacts(
@@ -150,7 +148,11 @@ class RiskService:
                     cause_page=phrase_page(chunks, UNRESOLVED_CAUSE) if unresolved else None,
                     open_finding=open_finding,
                     open_finding_quote=finding_quote,
-                    open_finding_page=(phrase_page(chunks, OPEN_FINDING) if open_finding else None),
+                    open_finding_page=(
+                        phrase_page(chunks, (finding_quote,))
+                        if open_finding and finding_quote
+                        else None
+                    ),
                 )
             )
         return tuple(collected)

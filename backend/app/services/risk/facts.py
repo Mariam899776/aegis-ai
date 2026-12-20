@@ -31,19 +31,43 @@ ATTRIBUTES: dict[str, tuple[str, ...]] = {
     "penalty": ("penalty", "penalties", "fine", "liquidated damages", "late delivery fee"),
     "contract_value": ("contract value", "total value", "total contract", "value of the contract"),
     "delivery_window": ("delivery window", "delivery period", "lead time", "delivery within"),
-    "effective_date": ("effective from", "effective on", "commences on", "starts on", "in force"),
-    "expiry_date": ("expires on", "expiry date", "valid until", "termination date", "ends on"),
+    "effective_date": (
+        "effective from",
+        "effective on",
+        "commences on",
+        "commencing on",
+        "begins on",
+        "starts on",
+        "in force",
+    ),
+    "expiry_date": (
+        "expires on",
+        "expires",
+        "expiring",
+        "expiry date",
+        "valid until",
+        "termination date",
+        "terminates on",
+        "ends on",
+        "ending on",
+    ),
     "payment_terms": ("payment terms", "net ", "days from invoice", "payment within"),
     "quantity": ("quantity", "units", "pallets", "tonnes", "shipments"),
     "notice_period": ("notice period", "days' notice", "days notice"),
 }
 
 #: Organisation and identifier shapes, reused so a fact's subject matches the graph's.
+#:
+#: The document reference is tried first. Both contracts in the corpus name the same
+#: organisation in their header, so a subject resolved to the organisation makes two
+#: different contracts look like one contract contradicting itself: a value of 1,275,000
+#: against 4,850,000, two expiry dates. The reference is the thing the fact is about; the
+#: organisation is who it is with.
 SUBJECT_PATTERNS = (
+    re.compile(r"\b([A-Z]{2,4}(?:-[A-Z])?-\d{4}-\d{3})\b"),
     re.compile(
         r"\b((?:[A-Z][\w&.-]*\s+){1,3}(?:Logistics|Packaging|Group|Industries|Industrial|Company|Ltd|LLC|GmbH|Holdings))\b"
     ),
-    re.compile(r"\b([A-Z]{2,4}(?:-[A-Z])?-\d{4}-\d{3})\b"),
 )
 
 #: Equipment tags such as FL-12 or CV-304, but not a document reference like INC-2025-023.
@@ -68,6 +92,30 @@ OPEN_FINDING = (
     "open finding",
     "not been closed",
     "overdue",
+    "no further action has been taken",
+)
+
+#: Phrases that open an audit finding at all.
+FINDING = ("finding", "non-conformance", "nonconformity", "observation raised")
+
+#: Phrases that record a finding as closed. A document that states findings and records
+#: no closure is treated as open, because silence is not a clean bill of health.
+FINDING_CLOSED = (
+    "closed",
+    "resolved",
+    "remediated",
+    "no further action",
+    "signed off",
+)
+
+#: How a contract states its term: a start and an end in one sentence. "Runs from 1
+#: February 2025 to 31 January 2026" is the ordinary way, and a fact layer that cannot
+#: read it abstains on real contracts while claiming the document states no expiry.
+TERM_RANGE = re.compile(
+    r"\b(?:runs?|running|valid|effective|in force|term|period|duration)\b[^.;]{0,60}?"
+    r"\bfrom\s+(?P<start>[^.;]{3,40}?)\s*(?:,|and)?\s+"
+    r"(?:to|until|till|through|up to|ending)\s+(?P<end>[^.;]{3,40})",
+    re.IGNORECASE,
 )
 
 MONEY = re.compile(r"\b(EGP|USD|EUR)\s?([\d,]{3,})(?:\.(\d{1,2}))?\b")
@@ -150,6 +198,45 @@ def phrase_evidence(text: str, phrases: tuple[str, ...]) -> tuple[bool, str]:
         if any(phrase in sentence_lower for phrase in phrases):
             return True, sentence
     return False, ""
+
+
+def audit_finding(text: str) -> tuple[bool, str, str]:
+    """Whether an audit document leaves a finding open, the sentence, and why.
+
+    Three outcomes, each stated rather than implied:
+
+    * a sentence says the finding is still open -> open, quoting that sentence;
+    * the document states findings and records no closure -> open, quoting the finding,
+      because an audit that records findings and no closure has not closed them;
+    * the document records findings as closed -> not open.
+
+    A document with no finding at all is not open either, and the reason says so.
+    """
+    stated_open, open_sentence = phrase_evidence(text, OPEN_FINDING)
+    if stated_open:
+        return True, open_sentence, "the document states the finding is still open"
+    found = sentences(text)
+    findings = [sentence for sentence in found if any(p in sentence.lower() for p in FINDING)]
+    if not findings:
+        return False, "", "the document states no finding"
+    # A closure is usually written in a resolution section, not next to the finding, so it
+    # is looked for across the document rather than in the neighbouring sentence.
+    closed, closed_sentence = phrase_evidence(text, FINDING_CLOSED)
+    if closed:
+        return False, closed_sentence, "the document records its findings as closed"
+    for index, sentence in enumerate(found):
+        lowered = sentence.lower()
+        if not any(phrase in lowered for phrase in FINDING):
+            continue
+        # "Finding 1." is a heading, not the finding. Quote the sentence after it, so the
+        # evidence says what was found rather than that a section started.
+        quote = sentence
+        if len(sentence) < 30 and index + 1 < len(found):
+            quote = found[index + 1]
+        if any(phrase in quote.lower() for phrase in FINDING_CLOSED):
+            return False, quote, "the document records its findings as closed"
+        return True, quote, "the document states a finding and records no closure"
+    return False, "", "the document states no finding"
 
 
 def _subject(sentence: str) -> str | None:
@@ -244,8 +331,36 @@ def extract_facts(text: str, default_subject: str | None = None) -> list[Fact]:
     facts: list[Fact] = []
     for sentence in sentences(text):
         subject = _subject(sentence) or default_subject
+        if subject is None:
+            continue
         attribute = _attribute(sentence)
-        if subject is None or attribute is None:
+        # A term range states two dates and no attribute word this vocabulary knows, so
+        # it is read before the gate: "runs from A to B" is an effective date and an
+        # expiry, whichever words the contract uses for them.
+        term_spans: list[tuple[int, int]] = []
+        term = TERM_RANGE.search(sentence)
+        if term is not None:
+            start, end = _date(term.group("start")), _date(term.group("end"))
+            if start and end:
+                for value, value_text, name in (
+                    (start[0], start[1], "effective_date"),
+                    (end[0], end[1], "expiry_date"),
+                ):
+                    facts.append(
+                        Fact(
+                            subject=subject,
+                            attribute=name,
+                            kind="date",
+                            value=value,
+                            value_text=value_text,
+                            quote=sentence,
+                        )
+                    )
+                term_spans = [
+                    (term.start("start"), term.end("start")),
+                    (term.start("end"), term.end("end")),
+                ]
+        if attribute is None:
             continue
         for kind, reader in (
             ("money", _money),
@@ -269,6 +384,8 @@ def extract_facts(text: str, default_subject: str | None = None) -> list[Fact]:
         # Dates are the one kind a sentence can state twice, each with its own
         # attribute, so they are read one match at a time.
         for match in list(ISO_DATE.finditer(sentence)) + list(LONG_DATE.finditer(sentence)):
+            if any(start <= match.start() < end for start, end in term_spans):
+                continue
             found = _date(match.group(0))
             if found is None:
                 continue

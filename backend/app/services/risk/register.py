@@ -91,6 +91,8 @@ class DocumentFacts:
     open_finding: bool = False
     open_finding_quote: str = ""
     open_finding_page: int | None = None
+    #: Why the audit document counts as open, or as closed, in the register's own words.
+    finding_reason: str = ""
 
 
 @dataclass(frozen=True)
@@ -236,49 +238,70 @@ def build_register(
         skip("penalty_exposure", "no sentence stated a penalty")
 
     # 2. contractual - an expiry date is near or past, measured against the reference date.
+    #
+    # Grouped by subject: a contract whose term is stated in two documents is one expiry,
+    # not two entries with the same key, and the earliest stated date is the one that
+    # matters.
     expiries = _facts(documents, "expiry_date")
     horizon = today + timedelta(days=EXPIRY_HORIZON_DAYS)
+    expired: dict[str, list[tuple[date, Fact]]] = {}
+    expiring: dict[str, list[tuple[date, Fact]]] = {}
     for fact in expiries:
         try:
             expires = date.fromisoformat(fact.value)
         except ValueError:  # pragma: no cover - values are normalised before this point
             continue
         if expires < today:
-            add(
-                RiskItem(
-                    category="contractual",
-                    nature="risk",
-                    code="contract_expired",
-                    title=f"Contract expired on {fact.value}",
-                    severity=4,
-                    likelihood=4,
-                    rationale=(
-                        "The stated expiry date is before the reference date. Severity 4 "
-                        "because an expired contract leaves obligations unenforceable; "
-                        "likelihood 4 because the date has already passed."
-                    ),
-                    evidence=(_evidence(fact, titles),),
-                    subject=fact.subject,
-                )
-            )
+            expired.setdefault(fact.subject, []).append((expires, fact))
         elif expires <= horizon:
-            add(
-                RiskItem(
-                    category="contractual",
-                    nature="risk",
-                    code="contract_expiring",
-                    title=f"Contract expires on {fact.value}",
-                    severity=3,
-                    likelihood=3,
-                    rationale=(
-                        f"The stated expiry date is within {EXPIRY_HORIZON_DAYS} days of the "
-                        "reference date. Severity 3 because renewal needs a decision; "
-                        "likelihood 3 because the date is known and close."
-                    ),
-                    evidence=(_evidence(fact, titles),),
-                    subject=fact.subject,
-                )
+            expiring.setdefault(fact.subject, []).append((expires, fact))
+
+    for subject, group in sorted(expired.items()):
+        group.sort(key=lambda pair: pair[0])
+        earliest = group[0][0]
+        add(
+            RiskItem(
+                category="contractual",
+                nature="risk",
+                code="contract_expired",
+                title=f"Contract expired on {earliest.isoformat()}",
+                severity=4,
+                likelihood=4,
+                rationale=(
+                    "The stated expiry date is before the reference date. Severity 4 "
+                    "because an expired contract leaves obligations unenforceable; "
+                    "likelihood 4 because the date has already passed."
+                    + (
+                        f" {len(group)} stated expiry dates have passed for this subject; "
+                        "the earliest is shown."
+                        if len(group) > 1
+                        else ""
+                    )
+                ),
+                evidence=tuple(_evidence(fact, titles) for _, fact in group),
+                subject=subject,
             )
+        )
+    for subject, group in sorted(expiring.items()):
+        group.sort(key=lambda pair: pair[0])
+        soonest = group[0][0]
+        add(
+            RiskItem(
+                category="contractual",
+                nature="risk",
+                code="contract_expiring",
+                title=f"Contract expires on {soonest.isoformat()}",
+                severity=3,
+                likelihood=3,
+                rationale=(
+                    f"The stated expiry date is within {EXPIRY_HORIZON_DAYS} days of the "
+                    "reference date. Severity 3 because renewal needs a decision; "
+                    "likelihood 3 because the date is known and close."
+                ),
+                evidence=tuple(_evidence(fact, titles) for _, fact in group),
+                subject=subject,
+            )
+        )
     if not expiries:
         skip("contract_expiry", "no sentence stated an expiry date")
 
@@ -296,10 +319,10 @@ def build_register(
         disagreements.setdefault(
             (contradiction.subject.lower(), contradiction.attribute), []
         ).append(contradiction)
-    for (_lowered, attribute), group in sorted(disagreements.items()):
-        subject = group[0].subject
+    for (_lowered, attribute), disputed in sorted(disagreements.items()):
+        subject = disputed[0].subject
         statements: list[Evidence] = []
-        for contradiction in group:
+        for contradiction in disputed:
             for side in (contradiction.left, contradiction.right):
                 entry = _evidence(side, titles)
                 if entry not in statements:
@@ -425,9 +448,10 @@ def build_register(
                 severity=3,
                 likelihood=3,
                 rationale=(
-                    "The audit document states a finding that is not closed. Severity 3 "
-                    "because an open finding is a known control gap; likelihood 3 because "
-                    "the document says it is still open."
+                    f"The audit document is read as leaving a finding open: "
+                    f"{document.finding_reason or 'the document states a finding'}. Severity "
+                    "3 because an open finding is a known control gap; likelihood 3 because "
+                    "the document itself says so, or records the finding and no closure."
                 ),
                 evidence=(
                     Evidence(
