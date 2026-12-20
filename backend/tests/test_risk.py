@@ -423,6 +423,16 @@ def test_the_register_is_deterministic_and_ordered_by_score() -> None:
     assert scores == sorted(scores, reverse=True)
 
 
+def test_the_same_passage_arriving_twice_is_cited_once() -> None:
+    """Overlapping chunks repeat a sentence; one statement cited twice is not two."""
+    sentence = "The contract runs from 1 February 2025 to 31 January 2026."
+    first = extract_facts(sentence, default_subject="NW-C-2025-014")
+    twice = first + [type(item)(**{**item.__dict__}) for item in first]
+    register = build_register((document("Contract", "contract", facts=twice),), [], today=TODAY)
+    item = [item for item in register.items if item.code == "contract_expired"][0]
+    assert len(item.evidence) == 1
+
+
 def test_every_risk_cites_evidence() -> None:
     """The rule the milestone is built on: no risk without a sentence behind it."""
     facts = contract_facts(

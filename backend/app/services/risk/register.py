@@ -28,7 +28,7 @@ What this cannot see, stated here rather than discovered in a review:
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 
 from app.services.risk.contradictions import Contradiction
@@ -206,7 +206,10 @@ def build_register(
         # merge belongs in the rule; this is the guard that says so.
         if any(existing.key == item.key for existing in register.items):
             raise ValueError(f"two rules produced the same key: {item.key}")
-        register.items.append(item)
+        # Overlapping chunks repeat a sentence, so the same passage can arrive twice. One
+        # statement cited twice reads as two statements agreeing, which is the opposite of
+        # what the evidence is there to show.
+        register.items.append(replace(item, evidence=tuple(dict.fromkeys(item.evidence))))
 
     def skip(code: str, reason: str) -> None:
         register.skipped.append({"code": code, "reason": reason})
