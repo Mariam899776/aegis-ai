@@ -90,7 +90,7 @@ export function Sidebar() {
       {!collapsed && (
         <div className="border-t border-line px-4 py-3">
           <Badge tone="neutral" className="w-full justify-center">
-            Milestone 4 · retrieval
+            Milestone 5 · citations
           </Badge>
         </div>
       )}

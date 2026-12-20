@@ -361,9 +361,15 @@ card, no network and no secret in a public repository. A generative model can be
 **Verified (run on 2026-12-20 against a real PostgreSQL 16)**
 
 ```
-tests 161 failures 0 errors 0 skipped 0 time 56.027
+tests 163 failures 0 errors 0 skipped 0 time 54.791
 ruff: All checks passed!   mypy: Success: no issues found in 83 source files
 ```
+
+**A defect this milestone found in the previous one.** Structure-aware chunking joined section lines
+with a blank line, so every wrapped PDF line became its own paragraph. Chunks were then cut at a line
+wrap, and the first citation the chat produced stopped mid-sentence: "...the monthly contract value
+for". The chunker now joins a section with single newlines, `split_long_text` prefers a sentence end
+over a line wrap, and a test pins the boundary. The answer above is the fixed behaviour.
 
 **The check that matters, proven by removing it**
 
