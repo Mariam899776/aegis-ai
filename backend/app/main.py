@@ -19,6 +19,8 @@ from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging, get_logger
 from app.core.middleware import RequestContextMiddleware
 from app.db.session import dispose_engine, get_session_factory
+from app.services.agent.runner import DatabaseContext
+from app.services.agent.state import AgentConfig
 from app.services.ingestion.recovery import mark_interrupted
 from app.services.ingestion.runner import InlineRunner, ThreadedRunner
 from app.services.ingestion.storage import DocumentStorage
@@ -77,6 +79,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.session_factory = get_session_factory(settings)
     app.state.storage = DocumentStorage(settings.storage_root)
+    # The agent's impure steps are built per run from the settings, and the factory is
+    # on the application state so a test can substitute a context with no database
+    # behind it - the same seam the session dependency already gives the tests.
+    app.state.agent_context_factory = lambda active: DatabaseContext(
+        active, AgentConfig.from_settings(active)
+    )
     app.state.runner = (
         InlineRunner(settings, app.state.storage)
         if settings.ingestion_inline

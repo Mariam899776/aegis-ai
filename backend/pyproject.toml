@@ -35,6 +35,11 @@ dependencies = [
   "pillow==12.3.0",
   "fastembed==0.9.1",
   "qdrant-client==1.20.1",
+  # The agent loop (Milestone 8). Pinned with the checkpointer that stores run state in
+  # PostgreSQL; langchain-core comes with it and is pinned here so the tree is fixed.
+  "langgraph==0.2.60",
+  "langgraph-checkpoint-postgres==2.0.9",
+  "langchain-core==0.3.86",
 ]
 
 [project.optional-dependencies]

@@ -7,12 +7,14 @@ Order matters only for readability; SQLAlchemy resolves the foreign keys itself.
 from __future__ import annotations
 
 from app.db.base import Base
+from app.db.models.agent import AgentRun
 from app.db.models.audit import AuditLog
 from app.db.models.conversation import Claim, Conversation, Message
 from app.db.models.document import Document, DocumentPermission
 from app.db.models.embedding import ChunkEmbedding
 from app.db.models.enums import (
     ActorType,
+    AgentRunStatus,
     AuditOutcome,
     DocumentPermissionLevel,
     DocumentStatus,
@@ -31,6 +33,8 @@ from app.db.models.user import RefreshToken, User
 
 __all__ = [
     "ActorType",
+    "AgentRun",
+    "AgentRunStatus",
     "AuditLog",
     "AuditOutcome",
     "Base",

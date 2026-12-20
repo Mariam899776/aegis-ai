@@ -34,6 +34,7 @@ ISOLATION_COVERAGE: dict[str, str] = {
     "entities": "tests/test_graph.py",
     "entity_aliases": "tests/test_graph.py",
     "relationships": "tests/test_graph.py",
+    "agent_runs": "tests/test_agent_runs.py",
 }
 
 

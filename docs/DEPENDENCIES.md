@@ -120,3 +120,24 @@ shape, so the choice does not affect the backend.
 | MongoDB / Elasticsearch | A second database would split the system of record; Postgres `tsvector` covers the demo lexical case. |
 | Prisma / Django ORM | Python stack with an explicit repository layer was chosen; SQLAlchemy 2.0 is the typed option. |
 | Next.js | The frontend is a static SPA behind a separate API; server rendering adds deployment constraints for no benefit here. |
+
+---
+
+## Agent loop (installed, Milestone 8)
+
+| Package | Version | Why this one |
+| --- | --- | --- |
+| `langgraph` | 0.2.60 | The state machine the spec names for the agentic loop. It brings conditional edges, interrupts for human approval, and a checkpoint interface, which are the three things the milestone needs and the three things a hand-written loop would have to grow. |
+| `langgraph-checkpoint-postgres` | 2.0.9 | Stores a run's state in the same PostgreSQL the rest of the system uses, so a run paused for approval survives a restart and can be resumed by another process. |
+| `langchain-core` | 0.3.86 | Transitive dependency of `langgraph`; pinned explicitly so the tree is fixed rather than resolved at install time. |
+
+This is the largest dependency addition in the project: twenty packages arrive with it, including
+`langsmith`, `orjson` and `psycopg-pool`. That cost is stated rather than hidden. The alternative was
+a hand-written state machine of roughly the same size as `app/services/agent/graph.py` with no
+checkpointer, no interrupt primitive, and no way to resume a run without inventing all three. The
+spec names LangGraph, and the trade is defensible; it is still the biggest thing in the lockfile that
+is not strictly about documents, retrieval or storage.
+
+Nothing in the agent path calls an external model. The nodes are deterministic functions and the
+composition step is the extractive composer from Milestone 5, so no API key or card is involved and
+the graph can run on a free machine.

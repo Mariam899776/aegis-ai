@@ -605,6 +605,11 @@ test_the_database_refuses_an_edge_without_a_chunk
 **Acceptance**: every run is reproducible from its trace, and no run exceeds its retry or latency
 budget.
 
+**Status.** The graph, corrective retrieval, checkpointing, approval gate, API and tests are built
+and green (211 tests). The run inspector page is not built yet: the API returns everything it needs
+(`GET /agent/runs/{id}` carries the trace), so the page is a view over data that already exists.
+
+
 ---
 
 ## Milestone 9 - Risk intelligence and contradiction detection

@@ -433,6 +433,20 @@ The audit log is append-only: there is no endpoint that updates or deletes an en
 
 ---
 
+## Agent runs (Milestone 8)
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/agent/runs` | Run the agent on a question; returns the run with its trace, or pauses for approval |
+| GET | `/agent/runs` | List runs for the organization, newest first, optionally filtered by status |
+| GET | `/agent/runs/{id}` | One run with every node, decision, timing and retry |
+| POST | `/agent/runs/{id}/resume` | Approve or deny a paused run and continue it |
+
+A run answers, abstains or waits. It never returns empty text as an answer: `status` is
+`answered`, `abstained` (with `abstention_reason`), `awaiting_approval` or `failed`.
+
+---
+
 ## Rate limits
 
 | Scope | Default |

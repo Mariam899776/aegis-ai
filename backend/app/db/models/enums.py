@@ -88,6 +88,21 @@ class IngestionStatus(str, enum.Enum):
     FAILED = "failed"
 
 
+class AgentRunStatus(str, enum.Enum):
+    """Where an agent run stands.
+
+    ``awaiting_approval`` is a real state rather than a flag: a run that has stopped
+    for a human has to be findable, resumable and countable, and a run that ended
+    without answering is ``abstained``, never ``answered`` with empty text.
+    """
+
+    RUNNING = "running"
+    AWAITING_APPROVAL = "awaiting_approval"
+    ANSWERED = "answered"
+    ABSTAINED = "abstained"
+    FAILED = "failed"
+
+
 class IngestionStage(str, enum.Enum):
     QUEUED = "queued"
     VALIDATING = "validating"

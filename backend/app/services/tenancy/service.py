@@ -385,6 +385,23 @@ class TenancyService:
             permissions=granted_permissions(list(membership.role.permissions)),
         )
 
+    def principal_for(self, organization_id: uuid.UUID, user_id: uuid.UUID) -> Principal:
+        """Rebuild a principal from stored ids, for work that outlives a request.
+
+        A background job, a resumed run or a worker holds ids, not a token. Permissions
+        are resolved now rather than carried from when the work started, so a revoked
+        role takes effect on the next step instead of at the next login.
+        """
+        user = self.users.by_id(user_id)
+        if user is None or not user.is_active:
+            raise ForbiddenError("The user for this run is no longer active.")
+        membership = self.users.membership(organization_id, user_id)
+        if membership is None:
+            raise ForbiddenError(
+                "The user for this run is no longer a member of this organization."
+            )
+        return self.build_principal(user, membership)
+
     def seeded_role_permissions(self, role_name: RoleName) -> list[str]:
         return list(ROLE_TEMPLATES[role_name][1])
 

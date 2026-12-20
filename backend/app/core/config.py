@@ -201,6 +201,16 @@ class Settings(BaseSettings):
     #: merely shares a word or two does not.
     answer_min_coverage: float = 0.34
     answer_max_claims: int = 3
+    #: Agentic retrieval (Milestone 8). The retry bound is the promise the run makes:
+    #: at most this many rewrites before it abstains. The latency budget is checked
+    #: after every node, and a run that passes it abstains rather than finishing late.
+    agent_max_retries: int = 2
+    agent_latency_budget_ms: int = 20000
+    #: Top score a run needs before it treats the evidence as relevant. Above the
+    #: retrieval floor on purpose: retrieval says "this might be about it", the agent
+    #: asks "is this enough to answer from".
+    agent_relevance_floor: float = 0.55
+    agent_top_k: int = 12
 
     @field_validator("cors_origins", mode="before")
     @classmethod
