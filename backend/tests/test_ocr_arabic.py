@@ -24,8 +24,8 @@ from tests.conftest import requires_db
 
 pytestmark = pytest.mark.integration
 
-CORPUS = pathlib.Path(__file__).resolve().parents[2] / "sample_data" / "corpus"
-SCANNED = CORPUS / "supplier-letter-alnoor-ar-scanned.pdf"
+FIXTURES = pathlib.Path(__file__).resolve().parents[2] / "sample_data" / "fixtures"
+SCANNED = FIXTURES / "supplier-letter-alnoor-ar-scanned.pdf"
 
 needs_arabic = pytest.mark.skipif(
     "ara" not in available_languages(),

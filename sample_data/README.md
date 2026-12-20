@@ -1,44 +1,36 @@
-# Sample corpus
+# Sample data
 
-Milestone 1 ships this directory empty of documents on purpose: the corpus is generated in
-Milestone 3 by a script, not committed as binary blobs, so it stays reviewable and reproducible.
+`corpus/` is the synthetic corpus the retrieval benchmark indexes. **Its contents are pinned:**
+adding or removing a file there moves the benchmark numbers and fails CI, which is why
+documents written to exercise a single code path live in `fixtures/` instead.
 
-## What will be generated
+## Corpus
 
-A single coherent fictional company, **Northwind Industrial Group**, with documents that
-deliberately reference each other, so multi-document and multi-hop questions have real answers:
+Synthetic documents for tests, benchmarks and demos. Every file here is written or generated
+for this project; none is a real contract, letter or report, and no figure in them describes a
+real company.
 
-| Category | Count | Purpose |
-| --- | --- | --- |
-| Supplier contracts | 12 | Parties, values, delivery dates, penalty clauses |
-| Financial reports | 10 | Quarterly figures, budget vs actual |
-| Project documentation | 14 | Charter, plan, status reports, change requests |
-| Supplier performance reports | 8 | Delivery rates, quality incidents |
-| Incident reports | 15 | Equipment, dates, severity, affected project |
-| Safety policies | 9 | Thresholds and procedures that incidents can violate |
-| Technical manuals | 6 | Equipment specifications and maintenance intervals |
-| Compliance documents | 7 | Certifications with expiry dates |
-| Internal procedures | 8 | Approval chains and escalation paths |
-| Audit reports | 6 | Findings referencing the documents above |
+## Written to exercise a path, not to represent reality
 
-## Planted facts, by design
+Two files existed here briefly and were moved to `sample_data/fixtures/`, because this
+directory is what the retrieval benchmark indexes: adding documents to it moved the benchmark
+numbers and failed CI. They live beside the other fixtures now.
 
-- **Contradictions**: a contract states a penalty of 2% per week, the related audit report states
-  1.5%; two status reports give different completion percentages for the same milestone.
-- **Outdated information**: a superseded safety policy with a lower threshold than the current one,
-  both present in the corpus, with dates that make the newer one authoritative.
-- **Missing documentation**: a supplier with incidents but no current safety certificate.
-- **Multi-hop chains**: incident → equipment → technical manual → maintenance interval → the
-  project that owns the equipment.
-- **Unanswerable questions**: questions about a supplier that does not exist in the corpus, to test
-  abstention.
+| File | Why it exists |
+| --- | --- |
+| `../fixtures/supplier-report-horizon-status-q4-2025.txt` | Says deliveries arrived late, so the prose contradiction path has one side of a pair |
+| `../fixtures/supplier-response-horizon-q4-2025.txt` | Says deliveries arrived on time, so the same path has the other side |
 
-## Formats
+They prove the prose judge fires end to end on two documents that disagree. They are **not**
+evidence that real supplier documents produce prose contradictions, and any report that cites
+them must say which of those two claims it is making. The register reports the contradiction
+they produce exactly as it reports any other, because the register cannot know why a document
+was written; the honesty has to live here and in the docs.
 
-Generated as PDF (digital and a scanned subset), DOCX, XLSX and CSV, so every parser path is
-exercised. Filenames follow `<type>-<subject>-<date>.pdf` so filtering by filename is also testable.
+## Generated
 
-## Licensing
-
-All content is synthetic prose written for this project. No real company, person or contract is
-represented, and no confidential material is included.
+`../fixtures/supplier-letter-alnoor-ar-scanned.pdf` is `supplier-letter-alnoor-ar.txt` rendered
+to an image and saved with no text layer, so OCR is the only way to read it. It is a fixture
+rather than a corpus document for the same reason: the benchmark's numbers are pinned to this
+directory's contents. A test asserts it has
+no text layer, so an OCR test cannot pass by reading text that was never scanned.

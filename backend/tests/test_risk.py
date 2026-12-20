@@ -840,11 +840,12 @@ def test_the_prose_judge_fires_on_two_documents_that_disagree_about_delivery(
     two documents do.
     """
     owner = register_org()
+    fixtures = CORPUS.parent / "fixtures"
     for name in (
         "supplier-report-horizon-status-q4-2025.txt",
         "supplier-response-horizon-q4-2025.txt",
     ):
-        with (CORPUS / name).open("rb") as handle:
+        with (fixtures / name).open("rb") as handle:
             uploaded = api.post(
                 "/api/v1/documents",
                 headers=owner["headers"],
