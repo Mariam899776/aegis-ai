@@ -659,7 +659,12 @@ prose attribute, different documents, at most six pairs per group - and an abste
 counted in the register's skipped list rather than read as agreement. The prose vocabulary
 is closed and narrow, and a position phrased outside it produces nothing.
 
-Not built: project and supplier profiles.
+Supplier profiles are built: derived on request from the documents and the register, with
+documents, contracts, incidents, risks and a timeline, every line carrying its source, and a
+count of the documents that named no supplier. Project profiles are not built, and the reason
+is stated rather than worked around: there is no project entity in the data model, so a
+project profile would have to invent one. The frontend pages for either are not built; the
+API is.
 
 ---
 

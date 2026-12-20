@@ -456,6 +456,14 @@ A run answers, abstains or waits. It never returns empty text as an answer: `sta
 | GET | `/risks/{id}` | One risk with its formula inputs and the sentences behind it |
 | POST | `/risks/{id}/review` | `start_review`, `accept`, `dismiss`, `mitigate`, `reopen` |
 
+| GET | `/profiles/suppliers` | Suppliers named in the organization's documents, with counts per profile |
+| GET | `/profiles/suppliers/{name}` | One supplier profile: documents, contracts, incidents, risks and a timeline, every line sourced |
+
+A supplier profile is derived on request from the documents and the register, not stored.
+It is read-only: building the register for a profile does not write it, so opening a profile
+cannot change what a reviewer is looking at. The response counts the documents that named no
+supplier rather than omitting them.
+
 `POST /risks/register` is idempotent by key: recomputing refreshes the score and the
 evidence and leaves the review alone. The response reports `risks` and `coverage`
 separately, the bands, the number of documents that produced no facts, and which rules

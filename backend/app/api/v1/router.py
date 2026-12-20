@@ -18,6 +18,7 @@ from app.api.v1.endpoints import (
     health,
     ingestion,
     organizations,
+    profiles,
     retrieval,
     risks,
     roles,
@@ -39,4 +40,5 @@ api_router.include_router(chat.router)
 api_router.include_router(graph.router)
 api_router.include_router(agent.router)
 api_router.include_router(risks.router)
+api_router.include_router(profiles.router)
 api_router.include_router(audit.router)

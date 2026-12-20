@@ -584,8 +584,10 @@ def build_register(
     if judged == 0:
         skip(
             "contradictory_prose",
-            "no two documents took a position on the same prose attribute, so nothing was "
-            "judged: prose contradictions are not detected by this build",
+            f"{len(prose)} prose claim(s) found across "
+            f"{len({fact.document_id for fact in prose})} document(s), but no two documents "
+            "took a position on the same subject and attribute, so nothing was judged: prose "
+            "contradictions are not detected by this build",
         )
     elif abstained:
         skip(

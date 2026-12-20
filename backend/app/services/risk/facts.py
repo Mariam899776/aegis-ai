@@ -268,6 +268,20 @@ def _prose_attribute(sentence: str) -> str | None:
     return None
 
 
+#: The organisation shape on its own, for prose pairing. Two documents can only be compared
+#: when they are about the same thing, and the document reference is unique per document -
+#: pairing on it is structurally impossible. The organisation is what documents share.
+ORGANISATION = re.compile(
+    r"\b((?:[A-Z][\w&.-]*\s+){1,3}(?:Logistics|Packaging|Group|Industries|Industrial|Company|Ltd|LLC|GmbH|Holdings))\b"
+)
+
+
+def organisation(text: str) -> str | None:
+    """The organisation a document is about, if it names one."""
+    match = ORGANISATION.search(text)
+    return match.group(1).strip() if match else None
+
+
 def prose_claims(text: str, default_subject: str | None = None) -> list[Fact]:
     """Sentences that state a position without stating a number or a date.
 

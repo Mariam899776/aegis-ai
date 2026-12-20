@@ -31,6 +31,7 @@ from app.services.risk.facts import (
     audit_finding,
     equipment_mentions,
     extract_facts,
+    organisation,
     phrase_evidence,
     prose_claims,
 )
@@ -111,7 +112,9 @@ class RiskService:
             for chunk in chunks:
                 for tag, sentence in equipment_mentions(chunk.content):
                     mentions.setdefault(tag, (chunk.page_from, sentence))
-                for claim in prose_claims(chunk.content, default_subject=reference):
+                for claim in prose_claims(
+                    chunk.content, default_subject=organisation(text) or reference
+                ):
                     facts.append(
                         type(claim)(
                             **{
@@ -175,7 +178,14 @@ class RiskService:
             )
         return tuple(collected)
 
-    def build(self, principal: Principal, *, today: date | None = None) -> BuildResult:
+    def build(
+        self, principal: Principal, *, today: date | None = None, commit: bool = True
+    ) -> BuildResult:
+        """Build the register. ``commit=False`` computes it without writing.
+
+        A profile needs the register's findings but must not rewrite it: a read path that
+        writes is a read path that changes what a reviewer is looking at.
+        """
         documents = self._documents(principal)
         all_facts = [fact for document in documents for fact in document.facts]
         contradictions: list[Contradiction] = find_contradictions(all_facts)
@@ -235,6 +245,10 @@ class RiskService:
                 row.evidence = evidence
                 row.last_seen_at = now
                 updated += 1
+
+        if not commit:
+            self.session.rollback()
+            return BuildResult(register=register, created=0, updated=0)
 
         audit.record(
             self.session,
