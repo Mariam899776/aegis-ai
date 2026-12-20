@@ -178,14 +178,18 @@ def main() -> int:
             lines += [
                 f"## Budget {size} tokens",
                 "",
-                f"| Strategy | Chunks | Avg chars | Recall@1 | Recall@3 | Recall@{top_k} | MRR | Chunk ms | Embed ms |",
-                "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+                # The corpus size is in every row, not only in the header: a recall figure
+                # copied out of this table without the size beside it is how a 1.000 measured on
+                # fourteen documents gets quoted as if it described a real corpus.
+                f"| Strategy | Docs | Questions | Chunks | Avg chars | Recall@1 | Recall@3 | "
+                f"Recall@{top_k} | MRR | Chunk ms | Embed ms |",
+                "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
             ]
             for row in [entry for entry in rows if entry["size"] == size]:
                 lines.append(
-                    f"| {row['strategy']} | {row['chunks']} | {row['avg_chars']} | "
-                    f"{row['recall1']:.3f} | {row['recall3']:.3f} | {row['recallk']:.3f} | "
-                    f"{row['mrr']:.3f} | {row['chunk_ms']} | {row['embed_ms']} |"
+                    f"| {row['strategy']} | {len(documents)} | {len(questions)} | {row['chunks']} | "
+                    f"{row['avg_chars']} | {row['recall1']:.3f} | {row['recall3']:.3f} | "
+                    f"{row['recallk']:.3f} | {row['mrr']:.3f} | {row['chunk_ms']} | {row['embed_ms']} |"
                 )
             lines.append("")
         for row in rows:

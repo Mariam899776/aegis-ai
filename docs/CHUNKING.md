@@ -14,25 +14,25 @@ in the top k, which is a property of chunking plus embeddings alone.
 
 ## Budget 128 tokens
 
-| Strategy | Chunks | Avg chars | Recall@1 | Recall@3 | Recall@5 | MRR | Chunk ms | Embed ms |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| whole_document | 14 | 484 | 0.929 | 1.000 | 1.000 | 0.964 | 0 | 2496 |
-| fixed_overlap | 22 | 389 | 0.857 | 1.000 | 1.000 | 0.929 | 0 | 1330 |
-| recursive | 22 | 389 | 0.857 | 1.000 | 1.000 | 0.929 | 0 | 1354 |
-| structure_aware | 26 | 326 | 0.857 | 1.000 | 1.000 | 0.929 | 0 | 1645 |
-| table_aware | 22 | 400 | 0.857 | 1.000 | 1.000 | 0.929 | 0 | 1496 |
-| semantic | 21 | 325 | 0.857 | 1.000 | 1.000 | 0.929 | 1308 | 1399 |
+| Strategy | Docs | Questions | Chunks | Avg chars | Recall@1 | Recall@3 | Recall@5 | MRR | Chunk ms | Embed ms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| whole_document | 14 | 14 | 14 | 484 | 0.929 | 1.000 | 1.000 | 0.964 | 0 | 2496 |
+| fixed_overlap | 14 | 14 | 22 | 389 | 0.857 | 1.000 | 1.000 | 0.929 | 0 | 1330 |
+| recursive | 14 | 14 | 22 | 389 | 0.857 | 1.000 | 1.000 | 0.929 | 0 | 1354 |
+| structure_aware | 14 | 14 | 26 | 326 | 0.857 | 1.000 | 1.000 | 0.929 | 0 | 1645 |
+| table_aware | 14 | 14 | 22 | 400 | 0.857 | 1.000 | 1.000 | 0.929 | 0 | 1496 |
+| semantic | 14 | 14 | 21 | 325 | 0.857 | 1.000 | 1.000 | 0.929 | 1308 | 1399 |
 
 ## Budget 512 tokens
 
-| Strategy | Chunks | Avg chars | Recall@1 | Recall@3 | Recall@5 | MRR | Chunk ms | Embed ms |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| whole_document | 14 | 484 | 0.929 | 1.000 | 1.000 | 0.964 | 0 | 2071 |
-| fixed_overlap | 15 | 452 | 0.929 | 1.000 | 1.000 | 0.964 | 0 | 2206 |
-| recursive | 15 | 452 | 0.929 | 1.000 | 1.000 | 0.964 | 0 | 2261 |
-| structure_aware | 19 | 352 | 0.929 | 1.000 | 1.000 | 0.964 | 0 | 2980 |
-| table_aware | 15 | 468 | 0.929 | 1.000 | 1.000 | 0.964 | 0 | 2225 |
-| semantic | 21 | 325 | 0.857 | 1.000 | 1.000 | 0.929 | 1288 | 1451 |
+| Strategy | Docs | Questions | Chunks | Avg chars | Recall@1 | Recall@3 | Recall@5 | MRR | Chunk ms | Embed ms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| whole_document | 14 | 14 | 14 | 484 | 0.929 | 1.000 | 1.000 | 0.964 | 0 | 2071 |
+| fixed_overlap | 14 | 14 | 15 | 452 | 0.929 | 1.000 | 1.000 | 0.964 | 0 | 2206 |
+| recursive | 14 | 14 | 15 | 452 | 0.929 | 1.000 | 1.000 | 0.964 | 0 | 2261 |
+| structure_aware | 14 | 14 | 19 | 352 | 0.929 | 1.000 | 1.000 | 0.964 | 0 | 2980 |
+| table_aware | 14 | 14 | 15 | 468 | 0.929 | 1.000 | 1.000 | 0.964 | 0 | 2225 |
+| semantic | 14 | 14 | 21 | 325 | 0.857 | 1.000 | 1.000 | 0.929 | 1288 | 1451 |
 
 
 ## What this does not show
@@ -49,3 +49,13 @@ A comparison that could discriminate would need a corpus an order of magnitude l
 whose answers are spread across documents, and a set of questions with no answer at all to measure
 abstention. The harness takes `--sizes` and reads its questions from a JSON file, so that is a data
 change, not a code change.
+
+## Chunk rows are not passages
+
+`structure_aware` stores a parent chunk per section beside its children, and a parent holds the
+same text as its child. The row count in the tables above is therefore higher than the number of
+distinct passages: at the 128-token budget, 26 rows for `structure_aware` are not 26 different
+pieces of text. Parents are never embedded, and the lexical search excludes them (they used to be
+returned, with a score of 0.000, spending result slots that real chunks lost). `tests/test_chunking.py`
+pins the invariant: every parent's text matches a child's, so the gap between rows and distinct
+passages is visible in a test rather than remembered by whoever last read this file.

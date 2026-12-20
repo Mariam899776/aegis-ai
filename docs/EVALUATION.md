@@ -83,3 +83,43 @@ Reproduce with:
 ```
 backend/.venv/bin/python scripts/retrieval_benchmark.py --in-process
 ```
+
+## The metric set, defined before it is measured
+
+These are the definitions the comparison will be built on. Each one is a deterministic check
+against stored text, not a model's opinion of an answer, because a metric that depends on a judge
+model measures the judge. Only the retrieval rows above are measured today; the rest are defined
+here so the harness cannot quietly redefine them once the numbers exist.
+
+**Retrieval (measured).**
+
+- `recall@k`: the share of answerable questions whose answering passage appears in the top k
+  chunks. A passage counts as retrieved only if its expected answer span is in the returned chunk,
+  verbatim after whitespace collapse.
+- `MRR`: mean of 1/rank of the first chunk containing the answer, 0 when it is not returned.
+- `precision@k`: the share of the k returned chunks that come from the document the question is
+  about. A mode that finds the answer inside five chunks from five other documents is not precise,
+  even when its recall is identical.
+- `nDCG@k`: with one relevant passage per question, 1/log2(rank+1), normalised by the ideal 1.0.
+
+**Answering (defined, not yet measured).**
+
+- `faithfulness`: of the claims presented in an answer, the share whose quote appears verbatim on
+  the page the claim cites. Re-checked independently of the validator that admitted the claim, so
+  a bug in the validator cannot score itself as correct.
+- `unsupported claim rate`: presented claims that fail that independent check, divided by presented
+  claims. It should be zero by construction, and it is reported anyway because "by construction" is
+  the claim under test.
+- `withheld rate`: claims the validator rejected, divided by claims it saw. This is the number that
+  makes faithfulness readable: a system that withholds everything is faithful and useless.
+- `citation accuracy`: presented claims whose cited document, page and section all contain the
+  quote. A claim whose quote is real but whose page number is wrong fails here and passes
+  faithfulness, which is why both exist.
+- `correct abstention rate`: of the questions with no answer in the corpus, the share the run
+  abstains on.
+- `false abstention rate`: of the questions that do have an answer, the share the run abstains on.
+  Reported beside the previous number and never without it: a system that always abstains scores a
+  perfect correct-abstention rate.
+- `cost`: in this deployment there is no paid model in the answering path, so cost is zero by
+  design and the real price is latency. Latency is reported per mode, and a mode that buys recall
+  with 20x the latency says so in the same table.

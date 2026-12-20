@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from app.services.chunking import STRATEGIES, ChunkingConfig, build_chunker
+from app.services.chunking.strategies import StructureAwareChunker
 from app.services.ingestion.parsers.base import ParsedPage
 
 pytestmark = pytest.mark.unit
@@ -154,3 +155,30 @@ def test_numbered_headings_populate_the_section_path() -> None:
     assert penalty, [draft.content[:60] for draft in bodies]
     assert penalty[0].section_path, "the section path is empty"
     assert any("Delivery penalties" in part for part in penalty[0].section_path)
+
+
+def test_parents_duplicate_their_children_and_are_marked_as_such() -> None:
+    """A parent holds the same text as its child, so rows are not distinct passages.
+
+    This is a guard, not a preference: the row count is reported in docs/CHUNKING.md and a
+    reader can mistake it for coverage. If a chunker ever stops emitting parents, or starts
+    emitting a parent with text no child has, this test says so.
+    """
+    pages = [
+        ParsedPage(
+            number=1,
+            text=(
+                "1. Parties\nThis agreement is made between A and B.\n"
+                "2. Term and value\nThe contract runs for twelve months.\n"
+                "3. Delivery obligations\nThe Supplier shall deliver within the window."
+            ),
+        )
+    ]
+    drafts = StructureAwareChunker().chunk(pages, ChunkingConfig())
+    parents = [draft for draft in drafts if draft.metadata.get("is_parent")]
+    children = [draft for draft in drafts if not draft.metadata.get("is_parent")]
+    assert parents, "structure_aware is expected to keep a parent per section"
+    child_texts = {child.content for child in children}
+    for parent in parents:
+        assert parent.content in child_texts, "a parent must duplicate a child's text"
+    assert len({draft.content for draft in drafts}) < len(drafts)
