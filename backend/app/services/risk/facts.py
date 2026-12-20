@@ -1,0 +1,226 @@
+"""Facts: the numbers and dates a document states, with the sentence that states them.
+
+This is the deterministic half of contradiction detection, and the design rule is the
+same one the graph follows: a fact exists only if a pattern fired on a sentence, and
+the sentence is carried with it. Nothing here infers a value, interpolates one from
+context, or reads a table by eye.
+
+What it deliberately cannot do, stated here rather than discovered later:
+
+* It reads numbers and dates only. A contradiction in prose ("the shipment was late"
+  against "the shipment arrived on time") is not detected here; that needs a natural
+  language inference model, which this project does not ship and does not pretend to.
+* It compares only within one attribute of one subject. Two different words for the
+  same thing ("penalty" and "liquidated damages") are mapped by a closed vocabulary;
+  a phrase outside it produces no fact rather than a guess.
+* A fact with no attribute trigger is dropped, so a document full of numbers produces
+  nothing rather than a pile of unattached values.
+"""
+
+from __future__ import annotations
+
+import re
+import uuid
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal, InvalidOperation
+
+#: Attribute -> the phrases that name it. Closed on purpose: a phrase that is not here
+#: produces no fact, which is the safe direction to fail in.
+ATTRIBUTES: dict[str, tuple[str, ...]] = {
+    "penalty": ("penalty", "penalties", "fine", "liquidated damages", "late delivery fee"),
+    "contract_value": ("contract value", "total value", "total contract", "value of the contract"),
+    "delivery_window": ("delivery window", "delivery period", "lead time", "delivery within"),
+    "effective_date": ("effective from", "effective on", "commences on", "starts on", "in force"),
+    "expiry_date": ("expires on", "expiry date", "valid until", "termination date", "ends on"),
+    "payment_terms": ("payment terms", "net ", "days from invoice", "payment within"),
+    "quantity": ("quantity", "units", "pallets", "tonnes", "shipments"),
+    "notice_period": ("notice period", "days' notice", "days notice"),
+}
+
+#: Organisation and identifier shapes, reused so a fact's subject matches the graph's.
+SUBJECT_PATTERNS = (
+    re.compile(
+        r"\b((?:[A-Z][\w&.-]*\s+){1,3}(?:Logistics|Packaging|Group|Industries|Industrial|Company|Ltd|LLC|GmbH|Holdings))\b"
+    ),
+    re.compile(r"\b([A-Z]{2,4}(?:-[A-Z])?-\d{4}-\d{3})\b"),
+)
+
+MONEY = re.compile(r"\b(EGP|USD|EUR)\s?([\d,]{3,})(?:\.(\d{1,2}))?\b")
+PERCENT = re.compile(r"\b(\d{1,3}(?:\.\d+)?)\s?%")
+DAYS = re.compile(r"\b(\d{1,3})\s+(?:calendar\s+|business\s+)?days\b", re.IGNORECASE)
+ISO_DATE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
+LONG_DATE = re.compile(
+    r"\b(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})\b"
+)
+MONTHS = {
+    "January": 1,
+    "February": 2,
+    "March": 3,
+    "April": 4,
+    "May": 5,
+    "June": 6,
+    "July": 7,
+    "August": 8,
+    "September": 9,
+    "October": 10,
+    "November": 11,
+    "December": 12,
+}
+
+
+@dataclass(frozen=True)
+class Fact:
+    """One value a document states, with its evidence."""
+
+    subject: str
+    attribute: str
+    kind: str  # "money" | "percent" | "days" | "date"
+    value: str  # normalised: "250000.00 EGP", "15 %", "30 days", "2026-12-31"
+    value_text: str  # exactly as written
+    quote: str
+    document_id: uuid.UUID | None = None
+    chunk_id: uuid.UUID | None = None
+    page: int | None = None
+    document_title: str = ""
+    extra: dict = field(default_factory=dict)
+
+
+def sentences(text: str) -> list[str]:
+    """Split on sentence ends after reflowing line wraps, as the graph extraction does."""
+    reflowed = " ".join(line.strip() for line in text.splitlines() if line.strip())
+    return [part.strip() for part in re.split(r"(?<=[.!?])\s+", reflowed) if part.strip()]
+
+
+def _subject(sentence: str) -> str | None:
+    for pattern in SUBJECT_PATTERNS:
+        match = pattern.search(sentence)
+        if match:
+            return match.group(1).strip()
+    return None
+
+
+def _attribute(sentence: str) -> str | None:
+    lowered = sentence.lower()
+    for attribute, phrases in ATTRIBUTES.items():
+        if any(phrase in lowered for phrase in phrases):
+            return attribute
+    return None
+
+
+def _money(sentence: str) -> tuple[str, str] | None:
+    match = MONEY.search(sentence)
+    if not match:
+        return None
+    currency, whole, cents = match.group(1), match.group(2), match.group(3)
+    try:
+        amount = Decimal(whole.replace(",", "") + ("." + cents if cents else ""))
+    except InvalidOperation:  # pragma: no cover - the pattern only matches digits
+        return None
+    return f"{amount:.2f} {currency}", match.group(0)
+
+
+def _percent(sentence: str) -> tuple[str, str] | None:
+    match = PERCENT.search(sentence)
+    if not match:
+        return None
+    return f"{Decimal(match.group(1)):.2f} %", match.group(0)
+
+
+def _days(sentence: str) -> tuple[str, str] | None:
+    match = DAYS.search(sentence)
+    if not match:
+        return None
+    return f"{int(match.group(1))} days", match.group(0)
+
+
+def _attribute_at(sentence: str, position: int) -> str | None:
+    """The attribute named closest before a value in the sentence.
+
+    A sentence can carry two dates with two attributes ("effective from 1 January 2026
+    and expires on 31 December 2026"); pairing each value with the phrase nearest before
+    it keeps them apart instead of collapsing the sentence into one fact.
+    """
+    lowered = sentence.lower()
+    best: tuple[str, int] | None = None
+    for attribute, phrases in ATTRIBUTES.items():
+        for phrase in phrases:
+            index = lowered.rfind(phrase, 0, position)
+            if index >= 0 and (best is None or index > best[1]):
+                best = (attribute, index)
+    return best[0] if best else None
+
+
+def _date(sentence: str) -> tuple[str, str] | None:
+    iso = ISO_DATE.search(sentence)
+    if iso:
+        try:
+            parsed = date(int(iso.group(1)), int(iso.group(2)), int(iso.group(3)))
+        except ValueError:
+            return None
+        return parsed.isoformat(), iso.group(0)
+    long = LONG_DATE.search(sentence)
+    if long:
+        try:
+            parsed = date(int(long.group(3)), MONTHS[long.group(2)], int(long.group(1)))
+        except ValueError:
+            return None
+        return parsed.isoformat(), long.group(0)
+    return None
+
+
+def extract_facts(text: str, default_subject: str | None = None) -> list[Fact]:
+    """Every fact in the text, in reading order.
+
+    A sentence yields one fact per value it contains, and only if it names an attribute
+    and a subject. Anything else is dropped: a number with no owner is not a fact, it is
+    a number.
+
+    ``default_subject`` is the document's own reference, used only when the sentence
+    names no subject of its own - the same rule the graph extraction uses for a sentence
+    that names one entity. It is not a fallback that attributes every stray number to
+    the document: a sentence with no attribute still yields nothing.
+    """
+    facts: list[Fact] = []
+    for sentence in sentences(text):
+        subject = _subject(sentence) or default_subject
+        attribute = _attribute(sentence)
+        if subject is None or attribute is None:
+            continue
+        for kind, reader in (
+            ("money", _money),
+            ("percent", _percent),
+            ("days", _days),
+        ):
+            found = reader(sentence)
+            if found is None:
+                continue
+            value, value_text = found
+            facts.append(
+                Fact(
+                    subject=subject,
+                    attribute=attribute,
+                    kind=kind,
+                    value=value,
+                    value_text=value_text,
+                    quote=sentence,
+                )
+            )
+        # Dates are the one kind a sentence can state twice, each with its own
+        # attribute, so they are read one match at a time.
+        for match in list(ISO_DATE.finditer(sentence)) + list(LONG_DATE.finditer(sentence)):
+            found = _date(match.group(0))
+            if found is None:
+                continue
+            value, value_text = found
+            facts.append(
+                Fact(
+                    subject=subject,
+                    attribute=_attribute_at(sentence, match.start()) or attribute,
+                    kind="date",
+                    value=value,
+                    value_text=value_text,
+                    quote=sentence,
+                )
+            )
+    return facts
