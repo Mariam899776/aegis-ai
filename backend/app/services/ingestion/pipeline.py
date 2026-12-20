@@ -242,13 +242,22 @@ class IngestionService:
     def _fail(
         self, document: Document, job: IngestionJob, code: str, message: str, started: float
     ) -> None:
-        document.status = DocumentStatus.FAILED
-        job.status = IngestionStatus.FAILED
-        job.error_code = code
-        job.error_detail = message[:600]
-        job.finished_at = datetime.now(timezone.utc)
-        job.metrics = {
-            **(job.metrics or {}),
+        # The transaction that failed is aborted: committing on it raises again and
+        # the document stays in the stage it died in, which is the one state a
+        # processing monitor cannot interpret. Roll back, re-read, then record.
+        document_id, job_id = document.id, job.id
+        self.session.rollback()
+        fresh_document = self.session.get(Document, document_id)
+        fresh_job = self.session.get(IngestionJob, job_id)
+        if fresh_document is None or fresh_job is None:  # pragma: no cover - deleted mid-ingestion
+            return
+        fresh_document.status = DocumentStatus.FAILED
+        fresh_job.status = IngestionStatus.FAILED
+        fresh_job.error_code = code
+        fresh_job.error_detail = message[:600]
+        fresh_job.finished_at = datetime.now(timezone.utc)
+        fresh_job.metrics = {
+            **(fresh_job.metrics or {}),
             "duration_ms": round((time.perf_counter() - started) * 1000, 1),
         }
         self.session.commit()

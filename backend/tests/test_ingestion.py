@@ -17,8 +17,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.models import Chunk, Document, DocumentPage, IngestionJob
+from app.db.models.enums import DocumentStatus, IngestionStatus
 from app.services.ingestion.parsers.pdf import ocr_available
-from tests.conftest import requires_db
+from app.services.ingestion.recovery import mark_interrupted
+from tests.conftest import TEST_DB_URL, make_settings, requires_db
 
 pytestmark = [pytest.mark.integration, requires_db]
 
@@ -289,3 +291,93 @@ def test_document_list_filters_by_status_and_query(api: TestClient, register_org
     filtered = api.get("/api/v1/documents?q=alnoor", headers=owner["headers"]).json()
     assert filtered["meta"]["total"] == 1
     assert "alnoor" in filtered["items"][0]["filename"]
+
+
+def test_a_sentence_repeated_inside_one_chunk_does_not_abort_the_document(
+    api: TestClient, register_org, db: Session
+) -> None:
+    """A duplicate edge must not cost the whole document.
+
+    The extraction pass can produce the same (subject, predicate, object) twice for
+    one chunk - a running header repeated on a page, a sentence repeated in a
+    section. The unique constraint then rejected the second row and the document
+    died mid-ingestion with a 500. This is the incident report that did it.
+    """
+    owner = register_org()
+    response = upload(api, owner["headers"], CORPUS / "incident-report-2025-023-forklift.pdf")
+    assert response.status_code == 201, response.text
+    document_id = response.json()["document"]["id"]
+
+    db.expire_all()
+    document = db.get(Document, uuid.UUID(document_id))
+    assert document is not None
+    assert document.status is DocumentStatus.INDEXED, document.status
+    assert document.status is not DocumentStatus.CHUNKING
+
+
+def test_a_crash_mid_ingestion_leaves_a_failed_document_not_a_stuck_one(
+    api: TestClient, register_org, db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The failure must be recorded on a session that can still commit.
+
+    Recording it on the aborted transaction raised a second exception, so the
+    request returned 500 and the document stayed in "chunking" forever: the one
+    state a processing monitor cannot interpret.
+    """
+    from sqlalchemy import text
+
+    from app.services.graph.service import GraphService
+
+    def explode(self, document):  # noqa: ANN001, ARG001 - signature is the point
+        # Leave the transaction aborted the way a failed flush does in production,
+        # then raise: recording the failure on this session is what used to explode.
+        self.session.execute(text("SELECT 1 / 0"))
+
+    monkeypatch.setattr(GraphService, "index_document", explode)
+    owner = register_org()
+    response = upload(api, owner["headers"], CORPUS / "incident-report-2025-023-forklift.pdf")
+    assert response.status_code == 201, response.text
+    document_id = response.json()["document"]["id"]
+
+    db.expire_all()
+    document = db.get(Document, uuid.UUID(document_id))
+    assert document is not None
+    assert document.status is DocumentStatus.FAILED
+
+    job = db.execute(
+        select(IngestionJob).where(IngestionJob.document_id == document.id)
+    ).scalar_one()
+    assert job.status is IngestionStatus.FAILED
+    assert job.error_code == "internal_error"
+    assert "division by zero" in (job.error_detail or "")
+
+
+def test_a_document_left_mid_ingestion_is_marked_failed_at_startup(
+    api: TestClient, register_org, db: Session
+) -> None:
+    """A restart must not leave a document looking busy forever."""
+    owner = register_org()
+    response = upload(api, owner["headers"], CORPUS / "incident-report-2025-023-forklift.pdf")
+    assert response.status_code == 201, response.text
+    document = db.get(Document, uuid.UUID(response.json()["document"]["id"]))
+    job = db.execute(
+        select(IngestionJob).where(IngestionJob.document_id == document.id)
+    ).scalar_one()
+
+    # What a killed process leaves behind: a stage, no worker.
+    document.status = DocumentStatus.CHUNKING
+    job.status = IngestionStatus.RUNNING
+    db.commit()
+
+    # The test session holds an open transaction the sweep cannot see, so the sweep
+    # is handed that session; startup calls it with none and opens its own scope.
+    repaired = mark_interrupted(make_settings(db={"url": TEST_DB_URL}), session=db)  # type: ignore[arg-type]
+    assert repaired >= 1
+
+    db.expire_all()
+    document = db.get(Document, document.id)
+    job = db.get(IngestionJob, job.id)
+    assert document is not None and job is not None
+    assert document.status is DocumentStatus.FAILED
+    assert job.status is IngestionStatus.FAILED
+    assert job.error_code == "interrupted"

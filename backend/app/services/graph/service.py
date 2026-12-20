@@ -129,6 +129,12 @@ class GraphService:
         edges_written = 0
         for chunk in chunks:
             extraction = extract(chunk.content, context=context)
+            # The session runs with autoflush=False, so the duplicate check below
+            # cannot see edges added earlier in this loop. A sentence that repeats
+            # inside one chunk would then be inserted twice and the unique
+            # constraint would abort the whole document, so the chunk's own edges
+            # are tracked here.
+            written: set[tuple[uuid.UUID, str, uuid.UUID]] = set()
             for entity in extraction.entities:
                 row = self._upsert_entity(document.organization_id, entity, chunk.id)
                 entity_ids[(entity.kind, entity.normalized)] = row.id
@@ -137,6 +143,10 @@ class GraphService:
                 object_id = entity_ids.get((edge.object.kind, edge.object.normalized))
                 if subject_id is None or object_id is None or subject_id == object_id:
                     continue
+                key = (subject_id, edge.predicate, object_id)
+                if key in written:
+                    continue
+                written.add(key)
                 duplicate = self.session.execute(
                     select(Relationship.id).where(
                         Relationship.organization_id == document.organization_id,

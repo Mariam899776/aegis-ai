@@ -19,6 +19,7 @@ from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging, get_logger
 from app.core.middleware import RequestContextMiddleware
 from app.db.session import dispose_engine, get_session_factory
+from app.services.ingestion.recovery import mark_interrupted
 from app.services.ingestion.runner import InlineRunner, ThreadedRunner
 from app.services.ingestion.storage import DocumentStorage
 
@@ -46,6 +47,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         environment=settings.environment.value,
         deployment_mode=settings.deployment_mode.value,
     )
+    # A document left mid-ingestion by a stopped process is marked failed here, so a
+    # restart reports it instead of polling a stage nothing is working on.
+    try:
+        mark_interrupted(settings)
+    except Exception:  # pragma: no cover - a repair must never stop the application
+        logger.exception("interrupted_ingestion_sweep_failed")
     yield
     runner = getattr(app.state, "runner", None)
     if runner is not None:

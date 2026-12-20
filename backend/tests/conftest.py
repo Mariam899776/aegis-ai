@@ -137,8 +137,14 @@ def db(migrated_engine: Engine) -> Iterator[Session]:
     """
     connection = migrated_engine.connect()
     transaction = connection.begin()
+    # autoflush is off to match the application's session factory. With it on, a
+    # pending row is flushed before the next SELECT, which hides real duplicate-key
+    # failures: the suite passed while production rejected the document.
     session = Session(
-        bind=connection, expire_on_commit=False, join_transaction_mode="create_savepoint"
+        bind=connection,
+        autoflush=False,
+        expire_on_commit=False,
+        join_transaction_mode="create_savepoint",
     )
     try:
         yield session
