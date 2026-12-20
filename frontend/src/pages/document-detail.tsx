@@ -10,7 +10,8 @@ import { useDocument, useDocumentPages } from "@/hooks/use-documents";
 export function DocumentDetailPage() {
   const { documentId } = useParams<{ documentId: string }>();
   const document = useDocument(documentId);
-  const pages = useDocumentPages(documentId);
+  const processed = document.data?.status === "indexed" || document.data?.status === "failed";
+  const pages = useDocumentPages(documentId, processed);
 
   if (document.isLoading) {
     return <Skeleton className="h-64 w-full" />;
@@ -79,6 +80,7 @@ export function DocumentDetailPage() {
                   ? `${detail.job.metrics.duration_ms} ms`
                   : "—"
               }
+              plain
             />
             {detail.job?.error_detail && (
               <div className="mt-2 rounded-lg border border-signal-risk/30 bg-signal-risk/5 p-2">
@@ -135,11 +137,24 @@ export function DocumentDetailPage() {
   );
 }
 
-function Row({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+function Row({
+  label,
+  value,
+  mono,
+  plain,
+}: {
+  label: string;
+  value: string;
+  mono?: boolean;
+  /** Values that must not be title-cased, such as units. */
+  plain?: boolean;
+}) {
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-line/60 pb-1.5">
       <span className="text-[10px] uppercase tracking-[0.12em] text-ink-faint">{label}</span>
-      <span className={`text-right ${mono ? "font-mono text-[11px]" : ""} capitalize`}>{value}</span>
+      <span className={`text-right ${mono ? "font-mono text-[11px]" : ""} ${plain ? "" : "capitalize"}`}>
+        {value}
+      </span>
     </div>
   );
 }

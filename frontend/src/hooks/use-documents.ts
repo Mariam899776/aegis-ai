@@ -26,11 +26,15 @@ export function useDocument(documentId: string | undefined) {
   });
 }
 
-export function useDocumentPages(documentId: string | undefined) {
+export function useDocumentPages(documentId: string | undefined, processed = true) {
+  // A page exists only after parsing, so the query must keep trying until the
+  // document is indexed. Without this the detail page showed "no text" for a
+  // document that had just finished processing.
   return useQuery({
     queryKey: ["document", documentId, "pages"],
     queryFn: ({ signal }) => apiGet<DocumentPageText[]>(`/documents/${documentId}/pages`, signal),
     enabled: Boolean(documentId),
+    refetchInterval: processed ? false : 1500,
   });
 }
 
