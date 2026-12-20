@@ -65,7 +65,7 @@ def find_contradictions(facts: list[Fact]) -> list[Contradiction]:
         grouped[(fact.subject.lower(), fact.attribute, fact.kind)].append(fact)
 
     found: list[Contradiction] = []
-    for (subject, attribute, kind), items in sorted(grouped.items()):
+    for (_subject, attribute, kind), items in sorted(grouped.items()):
         ordered = sorted(items, key=lambda fact: (fact.value, fact.quote, str(fact.document_id)))
         for index, left in enumerate(ordered):
             for right in ordered[index + 1 :]:
