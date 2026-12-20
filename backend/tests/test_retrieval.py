@@ -239,6 +239,18 @@ def test_reindex_produces_identical_chunk_ids(api: TestClient, register_org, db:
     assert before == after
 
 
+def test_the_default_mode_is_the_measured_best(api: TestClient, register_org) -> None:
+    """The default is a decision recorded in docs/RETRIEVAL.md, so pin it.
+
+    On the 63-document evaluation set: dense recall@1 0.462, hybrid 0.547,
+    hybrid_rerank 0.792. Changing the default without changing that table is how a
+    project quietly stops being evidence-led.
+    """
+    owner = register_org()
+    body = api.get("/api/v1/retrieval/config", headers=owner["headers"]).json()
+    assert body["mode"] == "hybrid_rerank"
+
+
 def test_retrieval_config_describes_the_index(api: TestClient, register_org) -> None:
     owner = register_org()
     response = api.get("/api/v1/retrieval/config", headers=owner["headers"])

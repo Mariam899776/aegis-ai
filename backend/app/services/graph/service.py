@@ -289,19 +289,23 @@ class GraphService:
             reached = level
             frontier = next_frontier
 
-        # The same statement can appear in two chunks (a re-upload, a repeated
-        # paragraph), and the unique constraint is per chunk. For display and for a
-        # path, one edge per (subject, predicate, object) with its first evidence is
-        # the honest unit: the others are the same claim.
-        deduped: dict[tuple[uuid.UUID, str, uuid.UUID], GraphEdge] = {}
+        # The same statement can appear in several chunks of one document (a repeated
+        # paragraph, a chunk overlap, a re-upload), and the unique constraint is per
+        # chunk. For display and for a path, one edge per (subject, predicate, object)
+        # per document, with its first evidence, is the honest unit: the rest are the
+        # same claim. The same claim in a *different* document is separate evidence and
+        # is kept, so deduplication never hides who else supports it.
+        deduped: dict[tuple[uuid.UUID, str, uuid.UUID, uuid.UUID], GraphEdge] = {}
         for edge in edges.values():
-            deduped.setdefault((edge.subject.id, edge.predicate, edge.object.id), edge)
-        edges = deduped
+            deduped.setdefault(
+                (edge.subject.id, edge.predicate, edge.object.id, edge.document_id), edge
+            )
+        unique_edges = list(deduped.values())
 
         return Traversal(
             root=nodes[root.id],
             nodes=list(nodes.values()),
-            edges=list(edges.values()),
+            edges=unique_edges,
             depth_reached=reached,
             truncated=truncated,
         )

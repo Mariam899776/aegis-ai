@@ -181,11 +181,14 @@ class Settings(BaseSettings):
     retrieval_top_k_sparse: int = 40
     #: dense | hybrid | hybrid_rerank. Hybrid fuses dense and lexical ranks with
     #: reciprocal rank fusion; hybrid_rerank then reorders the fused candidates
-    #: with a cross-encoder. The default stays dense because that is what the
-    #: measurement supports: on the evaluation set hybrid scored lower on
-    #: recall@1 and hybrid_rerank only drew level, at twelve times the latency.
-    #: See docs/RETRIEVAL.md. Change this when a measurement justifies it.
-    retrieval_mode: str = "dense"
+    #: with a cross-encoder.
+    #:
+    #: The default is the mode that measured best on the 63-document corpus, not the
+    #: cheapest: recall@1 0.792 against 0.547 for hybrid and 0.462 for dense, at
+    #: about 1.1 s per query instead of 30 ms. See docs/RETRIEVAL.md for the table
+    #: and for what the latency buys. If that trade is wrong for a deployment, it is
+    #: one setting.
+    retrieval_mode: str = "hybrid_rerank"
     rerank_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
     rerank_candidates: int = 20
     #: Cosine similarity below which a query is reported as unanswerable. bge-small

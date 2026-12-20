@@ -82,6 +82,25 @@ def test_extraction_keeps_the_sentence_it_read() -> None:
         assert edge.quote.strip()
 
 
+def test_a_wrapped_line_does_not_cut_the_quote_in_half() -> None:
+    """A single newline is a line wrap, not the end of a sentence.
+
+    PDF text arrives wrapped at the page width. Splitting there produced edges whose
+    quote stopped mid-sentence ("...during the"), which is a citation that cannot be
+    checked against the page it cites.
+    """
+    text = (
+        "Al-Noor Logistics was the transport supplier on site, and its drivers\n"
+        "unloaded the pallets in bay 7 during the night shift, report INC-2025-023."
+    )
+    result = extract(text)
+    assert result.edges, "the wrapped sentence produced no edge at all"
+    for edge in result.edges:
+        assert "\n" not in edge.quote
+        assert edge.quote.endswith("."), f"quote stops mid-sentence: {edge.quote!r}"
+        assert "night shift" in edge.quote
+
+
 def test_an_identifier_is_one_entity_not_two() -> None:
     result = extract("Reference INC-2025-023. Date 4 September 2025. Severity Medium.")
     names = {entity.name for entity in result.entities}
@@ -171,6 +190,61 @@ def test_traversal_returns_edges_with_their_evidence(api: TestClient, register_o
         assert edge["page"] >= 1
         assert edge["document_title"]
     assert body["depth_reached"] >= 1
+
+
+def test_a_claim_repeated_across_chunks_is_one_edge_per_document(
+    api: TestClient, register_org, db: Session, tmp_path: pathlib.Path
+) -> None:
+    """One claim is one edge per document, and a second document is still evidence.
+
+    A repeated paragraph, a chunk overlap and a re-upload all write the same
+    (subject, predicate, object) once per chunk, because the unique constraint is per
+    chunk. The view collapses those, but it must not collapse two documents into one:
+    that would hide who else supports the claim.
+    """
+    owner = register_org()
+    sentence = (
+        "Incident report INC-2025-023 recorded that forklift FL-12 struck a racking "
+        "upright in bay 7 during the night shift."
+    )
+    # Two documents, byte-for-byte different (the library dedupes identical content) but
+    # carrying the same claim.
+    for name, tail in (("repeat-a.txt", ""), ("repeat-b.txt", "\n\nFiled as a copy.")):
+        path = tmp_path / name
+        path.write_text("\n\n".join([sentence] * 20) + tail, encoding="utf-8")
+        _upload(api, owner["headers"], path)
+
+    found = api.get(
+        "/api/v1/graph/entities", headers=owner["headers"], params={"q": "FL-12"}
+    ).json()
+    assert found, "the forklift tag is not in the graph"
+    entity_id = found[0]["id"]
+
+    body = api.get(
+        f"/api/v1/graph/entities/{entity_id}",
+        headers=owner["headers"],
+        params={"depth": 2},
+    ).json()
+    assert body["edges"]
+
+    seen: dict[tuple[str, str, str, str], int] = {}
+    for edge in body["edges"]:
+        key = (
+            edge["subject"]["id"],
+            edge["predicate"],
+            edge["object"]["id"],
+            edge["document_id"],
+        )
+        seen[key] = seen.get(key, 0) + 1
+    repeated = {key: count for key, count in seen.items() if count > 1}
+    assert not repeated, f"the same claim is shown more than once per document: {repeated}"
+
+    # The rows are still there: the collapse is in the view, not a loss of provenance.
+    rows = db.execute(select(Relationship)).scalars().all()
+    assert len(rows) > len(body["edges"])
+
+    # Two documents support these claims, and both are still represented.
+    assert len({key[3] for key in seen}) == 2
 
 
 def test_traversal_never_walks_through_an_unreadable_document(
