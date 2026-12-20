@@ -32,6 +32,7 @@ from app.db.models import AgentRun, Chunk
 from app.db.models.enums import AgentRunStatus
 from app.db.session import session_scope
 from app.services import audit
+from app.services.agent.composition import with_disagreement_notice
 from app.services.agent.graph import RECURSION_LIMIT, AgentContext, build_graph
 from app.services.agent.state import AgentConfig
 from app.services.answering.composer import Composer, ExtractiveComposer
@@ -150,10 +151,12 @@ class DatabaseContext:
                 else []
             )
 
+        titles = {chunk.chunk_id: chunk.document_title for chunk in usable}
         claims = [
             {
                 "text": outcome.claim.text,
                 "quote": outcome.claim.quote,
+                "document_title": titles.get(outcome.claim.chunk_id, ""),
                 "chunk_id": str(outcome.claim.chunk_id),
                 "document_id": str(outcome.claim.document_id),
                 "page": outcome.claim.page,
@@ -243,11 +246,32 @@ class AgentRunner:
         return saver, manager
 
     def _assert_checkpoint_tables(self, saver: Any) -> None:
-        row = saver.conn.execute("SELECT to_regclass('public.checkpoints') AS name").fetchone()
-        if not row or not row.get("name"):
+        """Every table the checkpointer needs, named in the error if one is missing.
+
+        The demo database carried alembic_version at head with the checkpoint tables absent:
+        the migration had been recorded as applied without its tables existing. A version
+        number is not a health check, so the tables are looked for by name and the error names
+        the one that is missing rather than saying "run alembic" and leaving the reader to
+        discover which part of it did not take.
+        """
+        missing = [
+            table
+            for table in ("checkpoints", "checkpoint_writes", "checkpoint_blobs")
+            if not (
+                saver.conn.execute(
+                    "SELECT to_regclass(%s) AS name", (f"public.{table}",)
+                ).fetchone()
+                or {}
+            ).get("name")
+        ]
+        if missing:
             raise RuntimeError(
-                "The agent checkpoint tables are missing: run `alembic upgrade head` "
-                "(migration 0009 creates them)."
+                "The agent checkpoint tables are missing: "
+                + ", ".join(missing)
+                + ". The migration that creates them (0009) is recorded as applied in this "
+                "database, so a version check would call it up to date. Create them with "
+                "`alembic downgrade 0008 && alembic upgrade head`, or by running the "
+                "checkpointer's setup() once against this database."
             )
 
     def _advance(
@@ -292,7 +316,9 @@ class AgentRunner:
             accepted = [claim for claim in run.claims if claim.get("valid")]
             if accepted:
                 run.status = AgentRunStatus.ANSWERED
-                run.answer_text = " ".join(str(claim["text"]) for claim in accepted)
+                run.answer_text = with_disagreement_notice(
+                    " ".join(str(claim["text"]) for claim in accepted), accepted
+                )
                 run.abstention_reason = None
             else:
                 run.status = AgentRunStatus.ABSTAINED

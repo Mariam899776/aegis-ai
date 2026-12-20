@@ -43,7 +43,7 @@ export interface AppRoute {
  * The milestone this build reports. One constant, because a footer that names the
  * milestone by hand drifts behind the work - it did, twice.
  */
-export const CURRENT_MILESTONE = { number: 9, name: "risk intelligence" } as const;
+export const CURRENT_MILESTONE = { number: 10, name: "arabic and audit" } as const;
 
 export const APP_ROUTES: AppRoute[] = [
   {
