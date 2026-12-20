@@ -32,7 +32,7 @@ from app.db.models import AgentRun, Chunk
 from app.db.models.enums import AgentRunStatus
 from app.db.session import session_scope
 from app.services import audit
-from app.services.agent.composition import compose_answer
+from app.services.agent.composition import compose_answer, supports_question
 from app.services.agent.graph import RECURSION_LIMIT, AgentContext, build_graph
 from app.services.agent.state import AgentConfig
 from app.services.answering.composer import Composer, ExtractiveComposer
@@ -314,6 +314,26 @@ class AgentRunner:
             run.error = None
         else:
             accepted = [claim for claim in run.claims if claim.get("valid")]
+            # A figure question keeps only the claims that state a figure. The passage that
+            # defines the term, or describes the process, is nearby in the index and reads
+            # like support on the page; it is not an answer to "what is the penalty".
+            answering = [
+                claim
+                for claim in accepted
+                if supports_question(
+                    str(claim.get("text") or claim.get("quote") or ""), run.intent or ""
+                )
+            ]
+            if answering:
+                accepted = answering
+                # The page renders the run's stored claims, so the filter has to reach the
+                # stored list or the card the answer refused to lean on still renders as if
+                # it supported it. Withheld claims stay: they are counted, not shown as
+                # evidence.
+                keep = {id(claim) for claim in answering}
+                run.claims = [
+                    claim for claim in run.claims if not claim.get("valid") or id(claim) in keep
+                ]
             if accepted:
                 run.status = AgentRunStatus.ANSWERED
                 run.answer_text = compose_answer(accepted)

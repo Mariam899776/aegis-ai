@@ -13,6 +13,7 @@ from app.services.agent.composition import (
     clean_claim_text,
     compose_answer,
     disagreement_notice,
+    supports_question,
 )
 
 pytestmark = pytest.mark.unit
@@ -42,8 +43,28 @@ def test_the_notice_comes_first_and_the_answer_is_one_sentence() -> None:
     answer = compose_answer(claims)
     assert answer is not None
     assert answer.startswith("The documents disagree on the rate:")
-    # One conclusion, not a stitched paragraph: the cards carry the quotes.
-    assert answer.count(". ") <= 2
+    # The prose stops at the notice. Appending the top sentence picked a side the evidence
+    # does not pick, which is the defect this test exists to stop coming back.
+    assert answer == disagreement_notice(claims)
+    assert "The penalty is 2%" not in answer
+    assert "The penalty applied was 1.5%" not in answer
+
+
+def test_a_figure_question_does_not_accept_a_definition_as_its_evidence() -> None:
+    """The third card on the chat page quoted a definition of a late delivery, not a rate."""
+    definition = (
+        "A late delivery is any consignment arriving more than two hours after the end of "
+        "its delivery window."
+    )
+    rate = (
+        "The penalty for late delivery is 2% of the monthly contract value for each full "
+        "week of delay."
+    )
+    assert supports_question(rate, "amount") is True
+    assert supports_question(definition, "amount") is False
+    # Only figure questions are filtered; nothing else is judged here.
+    assert supports_question(definition, "general") is True
+    assert supports_question(definition, "reason") is True
 
 
 def test_a_heading_glued_to_a_claim_is_not_part_of_the_answer() -> None:

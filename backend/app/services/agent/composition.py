@@ -118,19 +118,44 @@ def clean_claim_text(text: str) -> str:
     return stripped or text.strip()
 
 
+#: The kinds of figure a question asks for. A question that asks for an amount wants a rate or
+#: a sum; a passage that defines a term or describes a process does not answer it, however
+#: close it sits in the index. Ranking such a passage as a supporting claim is the error that
+#: looks most like a correct answer, because it renders exactly like the good ones.
+FIGURE_ANSWERS: dict[str, tuple[re.Pattern[str], ...]] = {
+    "amount": (PERCENT, MONEY),
+}
+
+
+def supports_question(text: str, intent: str) -> bool:
+    """Whether a passage answers a question of this shape.
+
+    Only figure questions are filtered: for an amount question a claim has to state a rate or
+    a sum. Everything else passes, because "does this sentence answer that question" is not a
+    judgement this layer can make honestly without a model.
+    """
+    patterns = FIGURE_ANSWERS.get(intent or "")
+    if not patterns:
+        return True
+    return any(pattern.search(text) for pattern in patterns)
+
+
 def compose_answer(claims: list[dict[str, Any]]) -> str | None:
-    """The answer prose: the disagreement if there is one, then the best-supported sentence.
+    """The answer prose: the disagreement when there is one, otherwise the best sentence.
 
     Not a stitched paragraph. The evidence is rendered beside the answer as cards with their
     own pages and quotes, so repeating every passage in the prose made the answer a passage
-    dump followed by the same passages again. The prose says what the run concludes; the cards
-    carry the quotes a reader can check.
+    dump followed by the same passages again.
+
+    When the documents disagree the prose stops at the notice. Appending the highest-scoring
+    sentence after announcing a disagreement silently picked a side: the answer said the
+    sources disagree and then stated one of the two figures as the conclusion. The cards carry
+    both positions, which is the only answer the evidence supports.
     """
     if not claims:
         return None
-    ordered = sorted(claims, key=lambda claim: float(claim.get("score") or 0.0), reverse=True)
-    best = clean_claim_text(str(ordered[0].get("text") or ordered[0].get("quote") or ""))
     notice = disagreement_notice(claims)
-    if notice is None:
-        return best
-    return f"{notice} {best}".strip()
+    if notice is not None:
+        return notice
+    ordered = sorted(claims, key=lambda claim: float(claim.get("score") or 0.0), reverse=True)
+    return clean_claim_text(str(ordered[0].get("text") or ordered[0].get("quote") or ""))
