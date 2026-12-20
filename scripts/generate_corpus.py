@@ -22,7 +22,7 @@ import pathlib
 import pymupdf
 from docx import Document as DocxDocument
 from openpyxl import Workbook
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 COMPANY = "Northwind Industrial Group"
 
@@ -284,18 +284,43 @@ def _write_pdf(path: pathlib.Path, title: str, sections: list[tuple[str, str]]) 
     document.close()
 
 
+def _font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    """A real text font, so the scan looks like a scanned printed page.
+
+    The default PIL bitmap font is about eleven pixels tall, which produces a scan
+    no OCR engine can read reliably - and a synthetic document that is harder than
+    a real one proves nothing. Falls back to the bitmap font only if no TrueType
+    font is available.
+    """
+    for candidate in (
+        "/usr/share/fonts/truetype/crosextra/Carlito-Regular.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+    ):
+        if pathlib.Path(candidate).exists():
+            return ImageFont.truetype(candidate, size)
+    return ImageFont.load_default()
+
+
 def _write_scanned_pdf(path: pathlib.Path, title: str, body: str) -> None:
-    """A PDF with no text layer at all: an image of rendered text."""
-    image = Image.new("RGB", (1700, 2200), "white")
+    """A PDF with no text layer at all: a 300 dpi image of a printed page."""
+    width, height = 2480, 3508  # A4 at 300 dpi
+    image = Image.new("RGB", (width, height), "white")
     draw = ImageDraw.Draw(image)
-    draw.text((120, 100), COMPANY, fill="black")
-    draw.text((120, 160), title, fill="black")
-    y = 240
-    for line in _wrap(body, 74):
-        draw.text((120, y), line, fill="black")
-        y += 34
+    body_font = _font(42)  # ~11 pt at 300 dpi
+    title_font = _font(58)
+
+    draw.text((220, 260), COMPANY, font=body_font, fill="black")
+    draw.text((220, 340), title, font=title_font, fill="black")
+    y = 480
+    for line in _wrap(body, 62):
+        draw.text((220, y), line, font=body_font, fill="black")
+        y += 62
+
+    # JPEG at 300 dpi is what a real scan looks like and keeps the file small;
+    # a PNG of the same page is tens of megabytes.
     buffer = io.BytesIO()
-    image.save(buffer, format="PNG")
+    image.save(buffer, format="JPEG", quality=88)
     buffer.seek(0)
 
     document = pymupdf.open()

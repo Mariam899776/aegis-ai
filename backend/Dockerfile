@@ -21,10 +21,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPATH=/app
 
 # libpq for psycopg, curl for the container healthcheck, tini for signal handling.
-# tesseract-ocr is the OCR engine for scanned pages. Without it a scanned
-# document fails with `ocr_unavailable` rather than silently indexing empty text.
+# tesseract-ocr is the OCR engine for scanned pages, and the Arabic pack is
+# installed because the platform is Arabic-capable: an English-only OCR in an
+# Arabic-first product is a gap, not a detail. Without the engine a scanned
+# document fails with `ocr_unavailable` rather than indexing empty text.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      libpq5 curl tini tesseract-ocr \
+      libpq5 curl tini tesseract-ocr tesseract-ocr-ara \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --uid 10001 aegis
 

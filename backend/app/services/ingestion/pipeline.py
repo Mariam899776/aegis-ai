@@ -147,7 +147,12 @@ class IngestionService:
             enforce_size(data, self.settings.security.max_upload_bytes)
 
             self._set_stage(document, job, DocumentStatus.PARSING, IngestionStage.PARSING)
-            parsed = parsers.PARSERS[kind](data)
+            parser = parsers.PARSERS[kind]
+            parsed = (
+                parser(data, ocr_languages=self.settings.ocr_languages)  # type: ignore[call-arg]
+                if kind == "pdf"
+                else parser(data)
+            )
 
             self._set_stage(document, job, DocumentStatus.CHUNKING, IngestionStage.CHUNKING)
             self._replace_pages(document, parsed)

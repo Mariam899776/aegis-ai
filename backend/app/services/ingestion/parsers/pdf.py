@@ -9,8 +9,6 @@ empty page that looks successful is worse than a clear failure.
 
 from __future__ import annotations
 
-import shutil
-
 import pymupdf
 
 from app.services.ingestion.parsers.base import (
@@ -21,28 +19,16 @@ from app.services.ingestion.parsers.base import (
     ParsedPage,
     ParseError,
 )
-
-#: Below this many characters a page is treated as having no usable text layer.
-MIN_TEXT_CHARS = 40
-OCR_DPI = 200
-
-
-def ocr_available() -> bool:
-    return shutil.which("tesseract") is not None
-
-
-def _ocr_page(page: pymupdf.Page) -> str:
-    import io
-
-    import pytesseract
-    from PIL import Image
-
-    pixmap = page.get_pixmap(dpi=OCR_DPI)
-    image = Image.open(io.BytesIO(pixmap.tobytes("png")))
-    return pytesseract.image_to_string(image)
+from app.services.ingestion.parsers.ocr import (
+    DEFAULT_LANGUAGES,
+    MIN_TEXT_CHARS,
+    OcrEngineUnavailable,
+    ocr_available,
+    recognise,
+)
 
 
-def parse(data: bytes) -> ParsedDocument:
+def parse(data: bytes, *, ocr_languages: str = DEFAULT_LANGUAGES) -> ParsedDocument:
     try:
         document = pymupdf.open(stream=data, filetype="pdf")
     except Exception as exc:  # noqa: BLE001 - any failure here is a bad PDF
@@ -65,7 +51,10 @@ def parse(data: bytes) -> ParsedDocument:
                         f"Page {page_number} has no text layer and OCR is not "
                         "installed on this server."
                     )
-                text = _ocr_page(page).strip()
+                try:
+                    text = recognise(page, languages=ocr_languages)
+                except OcrEngineUnavailable as exc:  # pragma: no cover - guarded above
+                    raise OcrUnavailableError(str(exc)) from exc
                 ocr_applied = True
             pages.append(
                 ParsedPage(

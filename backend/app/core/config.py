@@ -155,6 +155,9 @@ class Settings(BaseSettings):
 
     # Ingestion.
     storage_root: str = str(BASE_DIR / ".data" / "storage")
+    #: Languages passed to Tesseract. A pack that is not installed is dropped at
+    #: run time with a warning, so a deployment without the Arabic pack still works.
+    ocr_languages: str = "eng+ara"
     #: Run ingestion in the request/worker thread instead of a background pool.
     #: Tests set this so the pipeline is deterministic; demo mode uses the pool.
     ingestion_inline: bool = False

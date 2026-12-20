@@ -36,6 +36,20 @@ a dedicated table-question slice in the evaluation set.
 **Residual.** Scanned tables still depend on OCR quality; documented as a limitation, not papered
 over.
 
+**Measured, after a bad first attempt.** The first implementation OCR'd at 200 dpi with Tesseract's
+default segmentation and produced a passage that was unusable as a citation:
+`"On 2 December 2026 a pallet el from racking in bay 4during unleading"` - dropped letters, glued
+words and, worst of all, the wrong year. The cause was two-fold: the settings, and a synthetic scan
+rendered with an eleven-pixel bitmap font, which is harder than any real scan.
+
+Both were fixed. Pages are now rendered at 300 dpi, converted to greyscale with a contrast stretch,
+and recognised with `--oem 1 --psm 6` (LSTM engine, single uniform text block), and the corpus scan
+is a 300 dpi JPEG of a page typeset in a real font. The same passage now reads:
+`"On 2 December 2025 a pallet fell from racking in bay 4 during unloading. No injuries were reported."`
+A conservative repair pass handles whitespace artefacts only (a digit glued to a word, a missing
+space after a full stop); it never changes letters, because the stored text is what a citation
+quotes.
+
 ### R2 - Hallucinated citations that look right
 **Risk.** A model cites page 7, section 4.2, and the passage exists but does not support the claim.
 Quote-level validation catches invention, not misattribution.
@@ -109,7 +123,17 @@ parse does not block the embedding worker.
 merge recorded in `entity_merges` and reversible, and the graph explorer shows the merge history.
 Risk profiles state which entities were merged to produce them.
 
-### R11 - Dependency churn
+### R11 - OCR language coverage
+**Risk.** An Arabic-first platform whose OCR only reads English fails on the documents its own users
+would upload.
+**Trigger.** A scanned Arabic page returning Latin transliteration or nothing.
+**Mitigation.** The image installs `tesseract-ocr-ara`, the default configuration requests `eng+ara`,
+and a missing pack is dropped at run time with a warning rather than failing every scan. The
+verification in this environment is limited: only the English pack is installed here, so the Arabic
+path is configured and installed in the image but not exercised by an automated test.
+**Residual.** Arabic OCR accuracy is not measured yet; it belongs with the evaluation harness.
+
+### R12 - Dependency churn
 **Risk.** A pinned version has a CVE or an incompatible transitive update six months from now.
 **Trigger.** CI failing on a fresh install, or a security advisory.
 **Mitigation.** Exact pins plus a lockfile, Dependabot-style upgrade PRs reviewed one at a time, CI

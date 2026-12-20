@@ -201,6 +201,14 @@ $ python -m pytest
 - Cross-tenant isolation covers the new tables: pages, chunks and jobs of another tenant return 404
   on read, retry and delete, and the list endpoints never include them.
 
+**Corrected after review: OCR quality.** The first version produced a passage that could not be
+quoted - dropped letters, words run together and the wrong year - because it rendered at 200 dpi
+with default segmentation, on a synthetic scan that used an eleven-pixel bitmap font. Both ends were
+fixed: 300 dpi rendering, greyscale and contrast pre-processing, `--oem 1 --psm 6`, a real font in
+the generated scan, and a conservative whitespace repair pass that never alters letters. The test
+now asserts the exact quotable sentence and the absence of the artefacts, and `tests/test_ocr.py`
+covers the repair rules including that identifiers and decimals survive untouched.
+
 **Not verified in this environment.** Docker still was not run here; the container now installs
 Tesseract, but that image was built in CI, not exercised locally. Redis/Celery worker execution is
 not implemented: demo mode uses the thread pool and that is what the tests exercise.

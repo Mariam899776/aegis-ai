@@ -135,7 +135,17 @@ def test_scanned_pdf_is_ocrd_and_indexed(api: TestClient, register_org) -> None:
     pages = api.get(f"/api/v1/documents/{document_id}/pages", headers=owner["headers"]).json()
     assert pages[0]["is_scanned"] is True
     assert pages[0]["ocr_applied"] is True
-    assert "racking" in pages[0]["text"].lower()
+
+    text = " ".join(pages[0]["text"].split())
+    # The passage must be quotable: no dropped letters, no glued words, and the
+    # right year - a citation that quotes "2026" from a 2025 incident is a
+    # fabricated citation even though the OCR produced it.
+    assert "On 2 December 2025 a pallet fell from racking in bay 4 during unloading." in text
+    assert "No injuries were reported." in text
+    assert "The rack was found to have a missing safety pin." in text
+    assert "4during" not in text
+    assert "Noinjuries" not in text
+    assert "2026" not in text
 
 
 def test_a_file_whose_bytes_do_not_match_its_name_is_refused(

@@ -48,10 +48,12 @@ sits in the build in the meantime.
 | `neo4j` | 6.4.1 | 7 | Official driver; parameterised Cypher only, never string-built queries. |
 | `celery` | 5.7.0 | 3 | Task queue for ingestion; retries with backoff and per-task routing to a parsing queue. |
 | `redis` | 8.1.0 | 2 | Broker, cache and LangGraph checkpointer backend. |
+| `pymupdf` | 1.28.2 | 3 | **Installed.** Fast digital-PDF text, page geometry and page rendering for OCR. |
+| `python-docx` | 1.2.0 | 3 | **Installed.** DOCX paragraphs, styles and tables with heading levels preserved. |
+| `openpyxl` | 3.1.5 | 3 | **Installed.** XLSX sheets with cell ranges, one page per sheet. |
+| `pytesseract` | 0.3.13 | 3 | **Installed.** Thin wrapper over the Tesseract binary; the binary itself is installed in the image (`tesseract-ocr`, `tesseract-ocr-ara`). |
+| `pillow` | 12.3.0 | 3 | **Installed.** Greyscale conversion and contrast stretch before OCR. |
 | `docling` | 2.159.1 | 3 | Layout-aware PDF/DOCX parsing with table structure and reading order. Chosen over pure PyMuPDF for layout because tables and headings are what chunking depends on. |
-| `pymupdf` | 1.28.2 | 3 | Fast digital-PDF text and page geometry, and page rendering for OCR fallback. |
-| `python-docx` | 1.2.0 | 3 | DOCX paragraphs, styles and tables with heading levels preserved. |
-| `openpyxl` | 3.1.5 | 3 | XLSX sheets with cell ranges, used for table-aware chunks. |
 | `sentence-transformers` | 6.3.0 | 4 | Local embedding and cross-encoder inference on CPU. |
 | `rank-bm25` | 0.2.2 | 6 | Reference BM25 for the baseline comparison; production BM25 uses Qdrant sparse vectors or Postgres `tsvector`. |
 | `tiktoken` | 0.14.0 | 4 | Token counting for chunk sizing and context budgeting. |
