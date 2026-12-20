@@ -104,20 +104,22 @@ jobs:
           cache-to: type=gha,mode=max
 
   retrieval-benchmark:
-    name: Retrieval benchmark (all three modes)
+    name: Retrieval benchmark (${{ matrix.mode }})
     # Runs where there is memory: the embedding model, the cross-encoder and a
-    # 63-document index do not fit on the development machine, which killed this
-    # run with the process out of memory. A published third row is what lets the
-    # retrieval default be decided on evidence.
+    # 63-document index do not fit on the development machine, which killed this run
+    # with the process out of memory. One mode per job keeps each process to one model
+    # at a time, which is the same split the local measurement needed.
+    #
+    # This job used to fail in a minute because it never migrated the database: the
+    # benchmark's own fixture does not run Alembic, so the first query hit a missing
+    # "users" table. The migration step below is the fix, and the job gates again.
     if: github.ref == 'refs/heads/main'
-    # Informational until the failure is diagnosed: the job currently exits in about
-    # a minute and its log needs a signed-in session to read. The numbers in
-    # docs/RETRIEVAL.md were measured locally with the documented split. Marking it
-    # blocking would stop every push on an error nobody can see; leaving it silent
-    # would hide a regression, so it runs and reports, and does not gate.
-    continue-on-error: true
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [dense, hybrid, hybrid_rerank]
     services:
       postgres:
         image: pgvector/pgvector:1.0.0-pg17
@@ -131,6 +133,11 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 12
+    env:
+      AEGIS_DB_URL: postgresql+psycopg://aegis:aegis@localhost:5432/aegis
+      AEGIS_TEST_DB_URL: postgresql+psycopg://aegis:aegis@localhost:5432/aegis
+      AEGIS_ENVIRONMENT: test
+      AEGIS_SECURITY_JWT_SECRET: benchmark-secret
     steps:
       - uses: actions/checkout@v4
 
@@ -149,31 +156,33 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e '.[dev]'
 
-      - name: Measure the three retrieval modes
+      - name: Migrate
+        working-directory: backend
+        run: alembic upgrade head
+
+      - name: Measure ${{ matrix.mode }}
         working-directory: backend
         env:
           WRITE_BENCHMARK: "1"
-          BENCH_MODES: dense,hybrid,hybrid_rerank
-          AEGIS_TEST_DB_URL: postgresql+psycopg://aegis:aegis@localhost:5432/aegis
-          AEGIS_ENVIRONMENT: test
-          AEGIS_SECURITY_JWT_SECRET: benchmark-secret
+          BENCH_MODES: ${{ matrix.mode }}
         run: |
           set +e
           python -m pytest tests/test_retrieval_modes.py -q -s 2>&1 | tee /tmp/benchmark.log
           status=${PIPESTATUS[0]}
           {
-            echo "### Retrieval benchmark"
+            echo "### Retrieval benchmark: ${{ matrix.mode }}"
             echo '```'
             tail -40 /tmp/benchmark.log
             echo '```'
-            if [ -f ../docs/RETRIEVAL.md ]; then cat ../docs/RETRIEVAL.md; fi
           } >> "$GITHUB_STEP_SUMMARY"
           exit $status
 
       - name: Upload the numbers
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: retrieval-benchmark
+          name: retrieval-benchmark-${{ matrix.mode }}
           path: |
             docs/RETRIEVAL.md
             /tmp/benchmark.log
+          if-no-files-found: ignore

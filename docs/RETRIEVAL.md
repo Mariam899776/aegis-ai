@@ -60,7 +60,12 @@ through the API into a persistent PostgreSQL, then a second process loads only t
 the cross-encoder and the queries. The command is in `backend/tests/test_retrieval_modes.py`; the
 same split is what the CI job attempts.
 
-The CI job itself currently fails in about a minute and its log requires a signed-in session to read,
-so the failure is undiagnosed; the numbers above were measured locally with the split described. That
-job is marked informational until it is fixed rather than left blocking every push on an error nobody
-can see.
+The CI job runs the same split with one mode per job (`dense`, `hybrid`, `hybrid_rerank` as a matrix),
+so no job holds the embedding model and the cross-encoder at once.
+
+That job used to fail within a minute, and the cause was not memory: it never migrated the database.
+The benchmark's fixture does not run Alembic, so the first query hit a missing `users` table and the
+job exited on `relation "users" does not exist`. It now runs `alembic upgrade head` before measuring
+and gates again. The numbers above were measured locally; the CI run is a second, independent
+measurement on different hardware, and a disagreement between the two is worth reading rather than
+reconciling by hand.
