@@ -43,7 +43,7 @@ Everything below the "Milestone 1" line is documented design, not shipped code. 
 | 4 | Advanced chunking and embeddings | **Done** |
 | 5 | Basic RAG and citations | **Done** |
 | 6 | Hybrid retrieval and reranking | **Done** |
-| 7 | Knowledge graph RAG | **In progress** (backend built, explorer and Neo4j pending) |
+| 7 | Knowledge graph RAG | **Done** (relational traversal; no Neo4j by design) |
 | 4 | Advanced chunking and embeddings | Planned |
 | 5 | Basic RAG and citations | Planned |
 | 6 | Hybrid retrieval and reranking | Planned |

@@ -42,7 +42,7 @@ export interface AppRoute {
  * The milestone this build reports. One constant, because a footer that names the
  * milestone by hand drifts behind the work - it did, twice.
  */
-export const CURRENT_MILESTONE = { number: 6, name: "hybrid retrieval" } as const;
+export const CURRENT_MILESTONE = { number: 7, name: "knowledge graph" } as const;
 
 export const APP_ROUTES: AppRoute[] = [
   {
@@ -106,7 +106,7 @@ export const APP_ROUTES: AppRoute[] = [
     label: "Knowledge Graph",
     icon: Network,
     group: "Intelligence",
-    milestone: 7,
+    milestone: null,
     description: "Entities, relationships and multi-hop paths with provenance.",
   },
   {

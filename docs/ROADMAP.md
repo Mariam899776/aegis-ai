@@ -519,8 +519,8 @@ FAILED tests/test_hybrid.py::test_deduplication_keeps_one_copy_of_the_same_passa
 **Acceptance**: a multi-hop question that vector-only retrieval cannot answer is answered correctly
 with a path of evidence-backed edges.
 
-**Status: in progress. The graph backend is built and proven; the graph explorer, the Neo4j writer
-and the corpus expansion are not.**
+**Status: complete except the Neo4j writer, which is deliberately not built.** The graph backend, the
+explorer and the multi-hop acceptance test are in; the graph runs on the relational tables.
 
 **What exists now**
 
@@ -562,11 +562,13 @@ test_the_database_refuses_an_edge_without_a_chunk
 
 - No Neo4j writer and no Cypher. Traversal reads the relational tables; that is the demo-mode path
   the roadmap asked for, and it is the only one that exists.
-- No graph explorer UI. The API returns nodes, edges and the sentence behind each edge; nothing draws
-  them yet.
-- The acceptance test - a multi-hop question that vector-only retrieval cannot answer, answered from
-  a path - is not written, because the path it needs (three hops across supplier, incident and audit)
-  is thin in a 15-document corpus.
+- ~~No graph explorer UI.~~ Built: `/graph` searches entities and shows a traversal with the sentence,
+  document and page behind every edge.
+- The acceptance test **is written** (`tests/test_multihop.py`): *what penalty rate applies to the
+  supplier named in the incident involving FL-12?* It asserts both halves - that no single retrieved
+  chunk contains the equipment reference and the rate together, so vector retrieval cannot answer it
+  from one passage, and that the graph path FL-12 → Al-Noor Logistics → contract → 2% exists with a
+  quote, chunk and page on every edge. It passes.
 - The corpus expansion **landed and changed the answer**. 63 documents, 106 answerable questions in
   five classes, every expected answer verified against its source document before the question file
   is written. Dense recall@5 fell from 1.000 to 0.849, which is the falsifiable criterion this

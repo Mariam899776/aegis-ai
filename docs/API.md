@@ -360,7 +360,8 @@ Every edge in a traversal response carries `document_id`, `document_title`, `chu
 them, so an edge supported only by a restricted document is never fetched. Depth is capped at 3 and
 the node count at 200.
 
-The graph explorer page is still planned; this section documents what exists.
+The graph explorer page (`/graph`) uses these routes: entity search, then a traversal rendered with
+the sentence, document and page behind each edge.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
