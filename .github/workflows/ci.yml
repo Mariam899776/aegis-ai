@@ -35,6 +35,11 @@ jobs:
           cache: pip
           cache-dependency-path: backend/pyproject.toml
 
+      - name: Install OCR engine
+        # Scanned documents are parsed with Tesseract. Without it the OCR test
+        # would skip, which hides a regression instead of reporting one.
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
+
       - name: Install
         working-directory: backend
         run: |
