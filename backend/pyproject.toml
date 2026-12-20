@@ -1,0 +1,70 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "aegis-api"
+version = "0.1.0"
+description = "AEGIS AI - enterprise intelligence and risk analysis platform (API)"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Mariam Shebl", email = "mariam230103201@sut.edu.eg" }]
+
+# Runtime dependencies are pinned exactly so that a fresh clone builds the
+# same environment that the test suite was run against. See docs/DEPENDENCIES.md
+# for why each one is here and how it is replaced in the hosted demo mode.
+dependencies = [
+  "fastapi==0.115.6",
+  "uvicorn[standard]==0.34.0",
+  "pydantic==2.10.4",
+  "pydantic-settings==2.7.1",
+  "sqlalchemy==2.0.36",
+  "alembic==1.14.0",
+  "psycopg[binary]==3.2.3",
+  "structlog==24.4.0",
+  "python-multipart==0.0.20",
+  "tenacity==9.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest==8.3.4",
+  "pytest-asyncio==0.25.0",
+  "pytest-cov==6.0.0",
+  "httpx==0.28.1",
+  "ruff==0.8.4",
+  "mypy==1.14.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q --strict-markers"
+asyncio_mode = "auto"
+markers = [
+  "unit: fast tests with no external services",
+  "integration: needs a database or other service",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC", "S", "C4", "SIM"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106"]
+# FastAPI resolves dependency defaults at import time; this is the documented pattern.
+"app/api/**" = ["B008"]
+
+[tool.mypy]
+python_version = "3.10"
+warn_unused_ignores = true
+warn_redundant_casts = true
+disallow_untyped_defs = true
+ignore_missing_imports = true

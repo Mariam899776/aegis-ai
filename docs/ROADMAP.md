@@ -1,0 +1,282 @@
+# Implementation roadmap
+
+Thirteen milestones. Each one leaves the project runnable, adds tests for what it built, and ends
+with a report of what was actually verified. No milestone starts before the previous one is green.
+
+A milestone is complete when: its endpoints or pages exist, its tests pass, the documentation is
+updated, and `docker compose up` still works.
+
+---
+
+## Milestone 1 - Architecture and project foundation ✅
+
+**Objective.** A running, tested, documented skeleton that every later milestone builds on.
+
+**Delivered**
+
+| Area | Files |
+| --- | --- |
+| API skeleton | `backend/app/main.py`, `backend/app/api/v1/{router.py,endpoints/*}`, `backend/app/api/deps.py` |
+| Configuration | `backend/app/core/config.py` - typed settings, two deployment modes, fail-fast validation |
+| Observability | `backend/app/core/logging.py` (JSON logs), `backend/app/core/middleware.py` (request id, access log, security headers) |
+| Error contract | `backend/app/core/errors.py` - one envelope, no internal detail leaked |
+| Data layer | `backend/app/db/{base.py,session.py,models.py}` - declarative base, tenancy mixin, lazy engine, readiness probe |
+| Migrations | `backend/alembic/*`, baseline revision `0001_baseline` |
+| Frontend | Vite + React + TS app shell, design tokens, sidebar for all 20 pages, live dashboard, honest "not built yet" states |
+| Containers | `docker-compose.yml` (Postgres+pgvector, Qdrant, Neo4j, Redis, API, frontend), multi-stage Dockerfiles, nginx config with SSE-safe proxying |
+| CI | `.github/workflows/ci.yml` - lint, tests, migrations, frontend build, container build |
+| Docs | README, ARCHITECTURE, SECURITY, `docs/{DEPENDENCIES,DATABASE,API,ROADMAP,RISKS}.md`, six ADRs |
+
+**Verified (run on 2026-12-20)**
+
+```
+$ cd backend && .venv/bin/python -m pytest -q
+22 passed in 0.23s
+
+$ .venv/bin/ruff check app tests
+All checks passed!
+
+$ cd frontend && npm run build
+tsc -b && vite build
+✓ 2755 modules transformed
+dist/assets/index-*.js   503.08 kB │ gzip: 162.75 kB
+✓ built in 774ms
+```
+
+What the tests cover: liveness without dependencies; readiness returning 503 with a per-dependency
+breakdown when PostgreSQL is unreachable; disabled backends reported as disabled, never as healthy;
+the capability endpoint telling the truth in both deployment modes; no database credentials in any
+response; the error envelope and its `request_id` on 404, 422 and 500; no internal exception text
+leaking in production mode; security headers present; the request-id echo; configuration refusing to
+start in production without a JWT secret or with debug on; comma-separated CORS parsing; password
+masking in the database URL; a non-Postgres URL rejected; the OpenAPI schema building and containing
+the implemented routes.
+
+**Not verified in this environment.** No Docker daemon was available, so `docker compose up` was
+not executed here. The API and frontend were run directly (`uvicorn` + `vite`) and the dashboard was
+checked in a browser at 1440×900 and 420×900. Container builds are covered by CI.
+
+**Known gaps.** Bundle is 503 kB (code-splitting arrives with the real pages); no frontend unit
+tests yet (Playwright arrives in Milestone 13); `redis`/`qdrant`/`neo4j` health probes report
+`disabled` until their clients are wired.
+
+**Next.** Milestone 2 - authentication and database infrastructure.
+
+---
+
+## Milestone 2 - Authentication and database infrastructure
+
+**Objective.** Real identity, real tenancy, real isolation.
+
+**Deliverables**
+- Domain models and migrations: organizations, users, roles, memberships, refresh_tokens, audit_logs.
+- Argon2id hashing; JWT access tokens (15 min); refresh rotation with family revocation on reuse.
+- Login rate limiting (Redis-backed, per account and per IP), account lockout, session records.
+- RBAC dependency (`require_permission("documents:write")`) applied at router level.
+- Tenant-scoped repository base class; every query filters on `organization_id`.
+- Seed script: one demo organization, three users (owner/analyst/viewer), documented in README.
+- Frontend: login and registration pages wired to the real API; auth store; protected routes.
+- Tests: password hashing, token rotation and reuse detection, lockout, permission denial,
+  **cross-tenant isolation for every resource** (the test suite fails if a new tenant-scoped model
+  is added without an isolation test).
+
+**Acceptance**: a second tenant cannot read, list, or infer the existence of another tenant's rows;
+refresh reuse revokes the family; every auth event is audited.
+
+---
+
+## Milestone 3 - Document ingestion and parsing
+
+**Objective.** Get real enterprise documents into the system with full provenance.
+
+**Deliverables**
+- Upload endpoint with validation chain (extension, MIME, magic bytes, size, SHA-256 dedupe).
+- Content-addressed storage; document versions.
+- Parsers: PyMuPDF, Docling (layout + tables), python-docx, openpyxl, CSV, TXT; OCR fallback for
+  pages with no text layer.
+- Celery worker with the ingestion pipeline, retries, per-stage timing, failure records.
+- Document classification (contract / financial / incident / policy / …) with a confidence and the
+  reason, so a wrong class is visible and correctable.
+- Synthetic corpus generator in `sample_data/` producing a coherent enterprise scenario.
+- Frontend: document list, upload with progress, processing monitor over SSE.
+- Tests: each parser against fixtures, malformed and oversized uploads rejected, duplicate detection,
+  OCR path, deletion cleaning up every derived artifact.
+
+**Acceptance**: a 50-document synthetic corpus ingests end to end; every chunk has a page number.
+
+---
+
+## Milestone 4 - Advanced chunking and embeddings
+
+**Objective.** Retrieval units that respect document structure.
+
+**Deliverables**
+- Chunkers: recursive, semantic, structure-aware, parent-child, table-aware, overlapping,
+  metadata-aware; deterministic chunk ids.
+- Chunking comparison harness: same documents, several strategies, measured retrieval quality.
+- Embedding service with batching, caching, model/revision stamping; Qdrant collections created per
+  model.
+- Demo-mode path: pgvector + `tsvector` written in the same transaction.
+- Frontend: processing monitor shows chunk counts and embedding progress per document.
+- Tests: page and section preserved, parent-child links intact, tables not split mid-row,
+  re-index produces identical chunk ids.
+
+**Acceptance**: documented comparison of at least three strategies with measured recall on the
+evaluation subset, and a stated default with its reason.
+
+---
+
+## Milestone 5 - Basic RAG and citations
+
+**Objective.** Answers with evidence, and the machinery that refuses to invent it.
+
+**Deliverables**
+- Baseline pipeline: dense retrieval → generate → cite.
+- Claim extraction and citation validation (quote must exist in the cited chunk; page must match).
+- Abstention rule when retrieved evidence is below the sufficiency threshold.
+- Chat endpoint with SSE streaming, conversations and messages persisted.
+- Evidence viewer: click a citation, see the exact passage in context.
+- Tests: citation validation rejects a fabricated quote, a wrong page and a chunk that was not
+  retrieved; unanswerable questions abstain.
+
+**Acceptance**: zero citations that do not resolve to a retrieved chunk, enforced by test.
+
+---
+
+## Milestone 6 - Hybrid retrieval and reranking
+
+**Objective.** The retrieval quality jump that the evaluation will quantify.
+
+**Deliverables**
+- BM25 sparse retrieval; RRF fusion; cross-encoder reranking; deduplication by content hash and
+  neighbour overlap; token-budgeted selection.
+- Query understanding: expansion and decomposition into sub-queries.
+- Metadata filters applied pre-ranking, including permission filters.
+- Retrieval search endpoint with full score breakdown per result.
+- Tests: RRF ordering, dedupe, filter correctness, permission filter cannot be bypassed, latency
+  budget.
+
+**Acceptance**: measured improvement over the Milestone 5 baseline on the same question set,
+recorded with the configuration used.
+
+---
+
+## Milestone 7 - Knowledge graph RAG
+
+**Objective.** Multi-hop reasoning over evidence-backed relationships.
+
+**Deliverables**
+- Entity and relationship extraction with span-level provenance; entity resolution with reversible
+  merges.
+- Neo4j writer and Cypher queries (parameterised only); relational fallback for demo mode.
+- Bounded traversal (depth ≤ 3, node cap) fused with vector retrieval.
+- Graph explorer UI with provenance panel on every edge.
+- Tests: no relationship without a supporting chunk, traversal respects permissions, resolution
+  merges the right aliases and can be undone.
+
+**Acceptance**: a multi-hop question that vector-only retrieval cannot answer is answered correctly
+with a path of evidence-backed edges.
+
+---
+
+## Milestone 8 - Agentic RAG and corrective retrieval
+
+**Objective.** Controlled reasoning that knows when it does not know.
+
+**Deliverables**
+- LangGraph state machine: understand → plan → parallel retrieve → fuse → verify → risk → generate →
+  quality control, with conditional edges.
+- Corrective retrieval: relevance check, query rewrite, bounded retries (max 2), then abstention.
+- Checkpointing so a run resumes; human-in-the-loop approval for gated steps.
+- Run inspector UI: nodes, timings, decisions, retries.
+- Tests: retry bound honoured, abstention on exhausted evidence, checkpoint resume, no node bypasses
+  authorization, deterministic nodes are pure functions.
+
+**Acceptance**: every run is reproducible from its trace, and no run exceeds its retry or latency
+budget.
+
+---
+
+## Milestone 9 - Risk intelligence and contradiction detection
+
+**Objective.** Turn documents into a reviewed risk picture.
+
+**Deliverables**
+- Contradiction detection: claim pairing by subject/predicate, deterministic comparison for numbers
+  and dates, NLI judgement for prose, both sides always cited.
+- Risk engine: eight categories, documented scoring formula, evidence per risk, review workflow.
+- Project and supplier profiles: documents, contracts, incidents, risks, timeline.
+- Frontend: risk dashboard (severity distribution, trends, pending reviews), contradiction analysis.
+- Tests: numeric and date contradictions detected, non-contradictions not flagged, score is
+  deterministic for the same inputs, review transitions audited.
+
+**Acceptance**: the synthetic corpus produces the planted contradictions and no more than the
+stated false-positive rate on the reviewed sample.
+
+---
+
+## Milestone 10 - Enterprise security and audit
+
+**Objective.** Prove the controls rather than claim them.
+
+**Deliverables**
+- Prompt-injection defence: untrusted-content wrapping, instruction-stripping checks, tool
+  allowlist, output validation.
+- Audit log covering auth, document access, permission changes, exports, risk reviews.
+- Rate limits on every group; CORS locked down; upload hardening.
+- Security test suite: cross-tenant reads/writes, permission-aware retrieval and traversal, injection
+  payloads in documents, JWT tampering, expired and revoked tokens, upload attacks.
+- `SECURITY.md` updated with evidence for each control.
+
+**Acceptance**: every control in SECURITY.md maps to a passing test or a documented operational
+procedure.
+
+---
+
+## Milestone 11 - RAG evaluation and benchmarking
+
+**Objective.** Numbers, not adjectives.
+
+**Deliverables**
+- 200+ question dataset across eight categories, each with verified expected evidence; held-out
+  subset kept separate.
+- Harness computing faithfulness, answer relevancy, context precision/recall, recall@k, precision@k,
+  MRR, nDCG, citation accuracy, unsupported claim rate, correct abstention rate, latency and cost.
+- Five pipelines compared on the same dataset: vector, hybrid, hybrid+rerank, hybrid+graph, full
+  agentic.
+- Evaluation dashboard reading real run records.
+- Results committed as JSON with config hashes and git sha.
+
+**Acceptance**: the comparison table in the README is generated from a committed run, reproducible
+with one command.
+
+---
+
+## Milestone 12 - Frontend integration
+
+**Objective.** Every page real, every number from the API.
+
+**Deliverables**
+- Remaining pages completed: document management, upload, processing, chat with evidence, evidence
+  viewer, graph explorer, risks, contradictions, projects, suppliers, evaluation, history,
+  organization, users, roles, audit, settings.
+- Code-splitting per route; loading, empty and error states everywhere.
+- Accessibility pass: keyboard navigation, focus order, contrast, reduced-motion support.
+- Playwright end-to-end tests for the main flows.
+
+**Acceptance**: no placeholder screens remain; a full scenario runs in the browser end to end.
+
+---
+
+## Milestone 13 - Testing and deployment
+
+**Objective.** Hand it to someone else and have it work.
+
+**Deliverables**
+- Coverage of critical modules; load test on ingestion and retrieval.
+- Hosted demo deployment (Neon + Vercel + free API host) with the degraded-mode banner.
+- Backup, restore and upgrade documentation.
+- Final README with the measured evaluation table and a recorded walkthrough.
+
+**Acceptance**: a reviewer can clone, `docker compose up`, ingest the sample corpus and ask a
+question with a valid citation, without asking a question first.

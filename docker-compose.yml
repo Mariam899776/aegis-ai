@@ -1,0 +1,139 @@
+# Full local stack for AEGIS AI.
+#
+#   docker compose up --build
+#
+# Image tags are pinned. PostgreSQL uses the pgvector build so that the same
+# container can serve both full mode (Qdrant for vectors) and demo mode
+# (pgvector), which makes the two modes testable side by side.
+
+name: aegis
+
+x-backend-env: &backend-env
+  AEGIS_ENVIRONMENT: development
+  AEGIS_DEPLOYMENT_MODE: ${AEGIS_DEPLOYMENT_MODE:-full}
+  AEGIS_DEBUG: "false"
+  AEGIS_LOG_LEVEL: ${AEGIS_LOG_LEVEL:-INFO}
+  AEGIS_LOG_JSON: "true"
+  AEGIS_DB_URL: postgresql+psycopg://aegis:${POSTGRES_PASSWORD:-aegis}@postgres:5432/aegis
+  AEGIS_REDIS_URL: redis://redis:6379/0
+  AEGIS_QDRANT_URL: http://qdrant:6333
+  AEGIS_NEO4J_URI: bolt://neo4j:7687
+  AEGIS_NEO4J_USER: neo4j
+  AEGIS_NEO4J_PASSWORD: ${NEO4J_PASSWORD:-aegis-dev-password}
+  AEGIS_SECURITY_JWT_SECRET: ${AEGIS_SECURITY_JWT_SECRET:?set AEGIS_SECURITY_JWT_SECRET in .env}
+  AEGIS_CORS_ORIGINS: http://localhost:5173,http://localhost:4173
+
+services:
+  postgres:
+    image: pgvector/pgvector:1.0.0-pg17
+    environment:
+      POSTGRES_USER: aegis
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aegis}
+      POSTGRES_DB: aegis
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aegis -d aegis"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.4
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant-data:/qdrant/storage
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  neo4j:
+    image: neo4j:5.26.35-community
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-aegis-dev-password}
+      NEO4J_server_memory_heap_max__size: 1G
+      NEO4J_server_memory_pagecache_size: 512M
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    volumes:
+      - neo4j-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:8.2.13-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment: *backend-env
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers"
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/live').status==200 else 1)\""]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    restart: unless-stopped
+
+  # The Celery worker is added in Milestone 3, together with the ingestion
+  # tasks it will run. Redis is already running so that the switch is a one-line
+  # change, and no service in this file points at code that does not exist yet.
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: /api/v1
+    ports:
+      - "5173:80"
+    depends_on:
+      api:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  qdrant-data:
+  neo4j-data:
+  redis-data:

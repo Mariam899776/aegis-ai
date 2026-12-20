@@ -1,0 +1,92 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+/* Design tokens. Everything visual references these, so the palette can be
+   adjusted in one place. Dark navy base, cyan accent, restrained blue support. */
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, monospace;
+
+  --color-abyss-950: #05080f;
+  --color-abyss-900: #070b16;
+  --color-abyss-850: #0a1020;
+  --color-abyss-800: #0c1425;
+  --color-abyss-700: #111c31;
+  --color-abyss-600: #17253d;
+
+  --color-line: #1b2740;
+  --color-line-strong: #24344f;
+
+  --color-ink: #e6edf7;
+  --color-ink-muted: #8a9ab5;
+  --color-ink-faint: #5d6b85;
+
+  --color-cyan-accent: #22d3ee;
+  --color-cyan-soft: #67e8f9;
+  --color-blue-accent: #3b82f6;
+
+  --color-signal-ok: #34d399;
+  --color-signal-warn: #fbbf24;
+  --color-signal-risk: #fb7185;
+  --color-signal-info: #60a5fa;
+
+  --radius-panel: 0.875rem;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background-color: var(--color-abyss-950);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Visible focus for keyboard users on every interactive element. */
+  :focus-visible {
+    outline: 2px solid var(--color-cyan-accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-cyan-accent) 30%, transparent);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-abyss-900);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-line-strong);
+    border-radius: 999px;
+    border: 2px solid var(--color-abyss-900);
+  }
+}
+
+@utility surface {
+  background-color: var(--color-abyss-850);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+}
+
+@utility grid-fade {
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--color-line) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--color-line) 55%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black 20%, transparent 75%);
+}
