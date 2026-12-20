@@ -1,0 +1,1561 @@
+{
+  "model": "MoritzLaurer/mDeBERTa-v3-base-mnli-xnli",
+  "composition": {
+    "pairs": 120,
+    "by_language": {
+      "en": 60,
+      "ar": 60
+    },
+    "by_split": {
+      "dev": 60,
+      "test": 60
+    },
+    "by_label": {
+      "agree": 40,
+      "contradict": 40,
+      "unrelated": 40
+    }
+  },
+  "baselines": {
+    "majority": {
+      "majority_label": "agree",
+      "dev_counts": {
+        "agree": 20,
+        "contradict": 20,
+        "unrelated": 20
+      },
+      "accuracy": 0.333,
+      "per_class": {
+        "agree": {
+          "precision": 0.333,
+          "recall": 1.0,
+          "f1": 0.5,
+          "support": 20,
+          "predicted": 60
+        },
+        "contradict": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 20,
+          "predicted": 0
+        },
+        "unrelated": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 20,
+          "predicted": 0
+        }
+      }
+    },
+    "lexical": {
+      "accuracy": 0.533,
+      "per_class": {
+        "agree": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 20,
+          "predicted": 0
+        },
+        "contradict": {
+          "precision": 0.75,
+          "recall": 0.75,
+          "f1": 0.75,
+          "support": 20,
+          "predicted": 20
+        },
+        "unrelated": {
+          "precision": 0.425,
+          "recall": 0.85,
+          "f1": 0.567,
+          "support": 20,
+          "predicted": 40
+        }
+      }
+    }
+  },
+  "model_scores": {
+    "all": {
+      "dev": {
+        "accuracy": 0.95,
+        "per_class": {
+          "agree": {
+            "precision": 1.0,
+            "recall": 0.95,
+            "f1": 0.974,
+            "support": 20,
+            "predicted": 19
+          },
+          "contradict": {
+            "precision": 0.909,
+            "recall": 1.0,
+            "f1": 0.952,
+            "support": 20,
+            "predicted": 22
+          },
+          "unrelated": {
+            "precision": 0.947,
+            "recall": 0.9,
+            "f1": 0.923,
+            "support": 20,
+            "predicted": 19
+          }
+        }
+      },
+      "test": {
+        "accuracy": 0.933,
+        "per_class": {
+          "agree": {
+            "precision": 0.905,
+            "recall": 0.95,
+            "f1": 0.927,
+            "support": 20,
+            "predicted": 21
+          },
+          "contradict": {
+            "precision": 0.95,
+            "recall": 0.95,
+            "f1": 0.95,
+            "support": 20,
+            "predicted": 20
+          },
+          "unrelated": {
+            "precision": 0.947,
+            "recall": 0.9,
+            "f1": 0.923,
+            "support": 20,
+            "predicted": 19
+          }
+        }
+      },
+      "test_confidence_median": 0.998
+    },
+    "en": {
+      "dev": {
+        "accuracy": 0.9,
+        "per_class": {
+          "agree": {
+            "precision": 1.0,
+            "recall": 0.9,
+            "f1": 0.947,
+            "support": 10,
+            "predicted": 9
+          },
+          "contradict": {
+            "precision": 0.833,
+            "recall": 1.0,
+            "f1": 0.909,
+            "support": 10,
+            "predicted": 12
+          },
+          "unrelated": {
+            "precision": 0.889,
+            "recall": 0.8,
+            "f1": 0.842,
+            "support": 10,
+            "predicted": 9
+          }
+        }
+      },
+      "test": {
+        "accuracy": 0.933,
+        "per_class": {
+          "agree": {
+            "precision": 1.0,
+            "recall": 0.9,
+            "f1": 0.947,
+            "support": 10,
+            "predicted": 9
+          },
+          "contradict": {
+            "precision": 0.909,
+            "recall": 1.0,
+            "f1": 0.952,
+            "support": 10,
+            "predicted": 11
+          },
+          "unrelated": {
+            "precision": 0.9,
+            "recall": 0.9,
+            "f1": 0.9,
+            "support": 10,
+            "predicted": 10
+          }
+        }
+      },
+      "test_confidence_median": 0.997
+    },
+    "ar": {
+      "dev": {
+        "accuracy": 1.0,
+        "per_class": {
+          "agree": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10,
+            "predicted": 10
+          },
+          "contradict": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10,
+            "predicted": 10
+          },
+          "unrelated": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10,
+            "predicted": 10
+          }
+        }
+      },
+      "test": {
+        "accuracy": 0.933,
+        "per_class": {
+          "agree": {
+            "precision": 0.833,
+            "recall": 1.0,
+            "f1": 0.909,
+            "support": 10,
+            "predicted": 12
+          },
+          "contradict": {
+            "precision": 1.0,
+            "recall": 0.9,
+            "f1": 0.947,
+            "support": 10,
+            "predicted": 9
+          },
+          "unrelated": {
+            "precision": 1.0,
+            "recall": 0.9,
+            "f1": 0.947,
+            "support": 10,
+            "predicted": 9
+          }
+        }
+      },
+      "test_confidence_median": 0.999
+    }
+  },
+  "abstention": {
+    "all": {
+      "chosen_on_dev": 0.7,
+      "dev_sweep": [
+        {
+          "threshold": 0.0,
+          "answered": 60,
+          "abstained": 0,
+          "accuracy": 0.95,
+          "contradict_precision": 0.909,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.5,
+          "answered": 60,
+          "abstained": 0,
+          "accuracy": 0.95,
+          "contradict_precision": 0.909,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.6,
+          "answered": 60,
+          "abstained": 0,
+          "accuracy": 0.95,
+          "contradict_precision": 0.909,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.7,
+          "answered": 58,
+          "abstained": 2,
+          "accuracy": 0.983,
+          "contradict_precision": 1.0,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.75,
+          "answered": 57,
+          "abstained": 3,
+          "accuracy": 0.982,
+          "contradict_precision": 1.0,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.8,
+          "answered": 56,
+          "abstained": 4,
+          "accuracy": 0.982,
+          "contradict_precision": 1.0,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.9,
+          "answered": 52,
+          "abstained": 8,
+          "accuracy": 1.0,
+          "contradict_precision": 1.0,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.95,
+          "answered": 50,
+          "abstained": 10,
+          "accuracy": 1.0,
+          "contradict_precision": 1.0,
+          "contradict_recall": 0.95
+        }
+      ],
+      "test_at_threshold": {
+        "threshold": 0.7,
+        "answered": 60,
+        "abstained": 0,
+        "accuracy": 0.933,
+        "contradict_precision": 0.95,
+        "contradict_recall": 0.95
+      }
+    },
+    "en": {
+      "chosen_on_dev": 0.7,
+      "dev_sweep": [
+        {
+          "threshold": 0.0,
+          "answered": 30,
+          "abstained": 0,
+          "accuracy": 0.9,
+          "contradict_precision": 0.833,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.5,
+          "answered": 30,
+          "abstained": 0,
+          "accuracy": 0.9,
+          "contradict_precision": 0.833,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.6,
+          "answered": 30,
+          "abstained": 0,
+          "accuracy": 0.9,
+          "contradict_precision": 0.833,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.7,
+          "answered": 28,
+          "abstained": 2,
+          "accuracy": 0.964,
+          "contradict_precision": 1.0,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.75,
+          "answered": 27,
+          "abstained": 3,
+          "accuracy": 0.963,
+          "contradict_precision": 1.0,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.8,
+          "answered": 26,
+          "abstained": 4,
+          "accuracy": 0.962,
+          "contradict_precision": 1.0,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.9,
+          "answered": 23,
+          "abstained": 7,
+          "accuracy": 1.0,
+          "contradict_precision": 1.0,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.95,
+          "answered": 22,
+          "abstained": 8,
+          "accuracy": 1.0,
+          "contradict_precision": 1.0,
+          "contradict_recall": 0.9
+        }
+      ],
+      "test_at_threshold": {
+        "threshold": 0.7,
+        "answered": 30,
+        "abstained": 0,
+        "accuracy": 0.933,
+        "contradict_precision": 0.909,
+        "contradict_recall": 1.0
+      }
+    },
+    "ar": {
+      "chosen_on_dev": 0.0,
+      "dev_sweep": [
+        {
+          "threshold": 0.0,
+          "answered": 30,
+          "abstained": 0,
+          "accuracy": 1.0,
+          "contradict_precision": 1.0,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.5,
+          "answered": 30,
+          "abstained": 0,
+          "accuracy": 1.0,
+          "contradict_precision": 1.0,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.6,
+          "answered": 30,
+          "abstained": 0,
+          "accuracy": 1.0,
+          "contradict_precision": 1.0,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.7,
+          "answered": 30,
+          "abstained": 0,
+          "accuracy": 1.0,
+          "contradict_precision": 1.0,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.75,
+          "answered": 30,
+          "abstained": 0,
+          "accuracy": 1.0,
+          "contradict_precision": 1.0,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.8,
+          "answered": 30,
+          "abstained": 0,
+          "accuracy": 1.0,
+          "contradict_precision": 1.0,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.9,
+          "answered": 29,
+          "abstained": 1,
+          "accuracy": 1.0,
+          "contradict_precision": 1.0,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.95,
+          "answered": 28,
+          "abstained": 2,
+          "accuracy": 1.0,
+          "contradict_precision": 1.0,
+          "contradict_recall": 1.0
+        }
+      ],
+      "test_at_threshold": {
+        "threshold": 0.0,
+        "answered": 30,
+        "abstained": 0,
+        "accuracy": 0.933,
+        "contradict_precision": 1.0,
+        "contradict_recall": 0.9
+      }
+    }
+  },
+  "predictions": [
+    {
+      "id": "en-dev-01",
+      "lang": "en",
+      "split": "dev",
+      "label": "agree",
+      "note": "term stated as a range",
+      "predicted": "agree",
+      "confidence": 0.9622
+    },
+    {
+      "id": "en-dev-02",
+      "lang": "en",
+      "split": "dev",
+      "label": "agree",
+      "note": "paraphrase, number kept",
+      "predicted": "agree",
+      "confidence": 0.9978
+    },
+    {
+      "id": "en-dev-03",
+      "lang": "en",
+      "split": "dev",
+      "label": "agree",
+      "note": "paraphrase, number kept",
+      "predicted": "unrelated",
+      "confidence": 0.8387
+    },
+    {
+      "id": "en-dev-04",
+      "lang": "en",
+      "split": "dev",
+      "label": "agree",
+      "note": "modal paraphrase",
+      "predicted": "agree",
+      "confidence": 0.9822
+    },
+    {
+      "id": "en-dev-05",
+      "lang": "en",
+      "split": "dev",
+      "label": "agree",
+      "note": "cause restated",
+      "predicted": "agree",
+      "confidence": 0.9962
+    },
+    {
+      "id": "en-dev-06",
+      "lang": "en",
+      "split": "dev",
+      "label": "agree",
+      "note": "negation kept in both",
+      "predicted": "agree",
+      "confidence": 0.9973
+    },
+    {
+      "id": "en-dev-07",
+      "lang": "en",
+      "split": "dev",
+      "label": "agree",
+      "note": "paraphrase",
+      "predicted": "agree",
+      "confidence": 0.9933
+    },
+    {
+      "id": "en-dev-08",
+      "lang": "en",
+      "split": "dev",
+      "label": "agree",
+      "note": "paraphrase of a finding",
+      "predicted": "agree",
+      "confidence": 0.9676
+    },
+    {
+      "id": "en-dev-09",
+      "lang": "en",
+      "split": "dev",
+      "label": "agree",
+      "note": "entity and date kept",
+      "predicted": "agree",
+      "confidence": 0.9952
+    },
+    {
+      "id": "en-dev-10",
+      "lang": "en",
+      "split": "dev",
+      "label": "agree",
+      "note": "synonym",
+      "predicted": "agree",
+      "confidence": 0.9886
+    },
+    {
+      "id": "en-dev-11",
+      "lang": "en",
+      "split": "dev",
+      "label": "contradict",
+      "note": "number mismatch",
+      "predicted": "contradict",
+      "confidence": 0.9987
+    },
+    {
+      "id": "en-dev-12",
+      "lang": "en",
+      "split": "dev",
+      "label": "contradict",
+      "note": "date mismatch",
+      "predicted": "contradict",
+      "confidence": 0.9342
+    },
+    {
+      "id": "en-dev-13",
+      "lang": "en",
+      "split": "dev",
+      "label": "contradict",
+      "note": "direct negation of fact",
+      "predicted": "contradict",
+      "confidence": 0.9986
+    },
+    {
+      "id": "en-dev-14",
+      "lang": "en",
+      "split": "dev",
+      "label": "contradict",
+      "note": "status mismatch",
+      "predicted": "contradict",
+      "confidence": 0.9987
+    },
+    {
+      "id": "en-dev-15",
+      "lang": "en",
+      "split": "dev",
+      "label": "contradict",
+      "note": "entity swap",
+      "predicted": "contradict",
+      "confidence": 0.9986
+    },
+    {
+      "id": "en-dev-16",
+      "lang": "en",
+      "split": "dev",
+      "label": "contradict",
+      "note": "number mismatch",
+      "predicted": "contradict",
+      "confidence": 0.996
+    },
+    {
+      "id": "en-dev-17",
+      "lang": "en",
+      "split": "dev",
+      "label": "contradict",
+      "note": "quantifier and polarity",
+      "predicted": "contradict",
+      "confidence": 0.9975
+    },
+    {
+      "id": "en-dev-18",
+      "lang": "en",
+      "split": "dev",
+      "label": "contradict",
+      "note": "explicit negation",
+      "predicted": "contradict",
+      "confidence": 0.9992
+    },
+    {
+      "id": "en-dev-19",
+      "lang": "en",
+      "split": "dev",
+      "label": "contradict",
+      "note": "number mismatch",
+      "predicted": "contradict",
+      "confidence": 0.9985
+    },
+    {
+      "id": "en-dev-20",
+      "lang": "en",
+      "split": "dev",
+      "label": "contradict",
+      "note": "scope mismatch",
+      "predicted": "contradict",
+      "confidence": 0.9995
+    },
+    {
+      "id": "en-dev-21",
+      "lang": "en",
+      "split": "dev",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.7762
+    },
+    {
+      "id": "en-dev-22",
+      "lang": "en",
+      "split": "dev",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9762
+    },
+    {
+      "id": "en-dev-23",
+      "lang": "en",
+      "split": "dev",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.8895
+    },
+    {
+      "id": "en-dev-24",
+      "lang": "en",
+      "split": "dev",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "contradict",
+      "confidence": 0.678
+    },
+    {
+      "id": "en-dev-25",
+      "lang": "en",
+      "split": "dev",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9958
+    },
+    {
+      "id": "en-dev-26",
+      "lang": "en",
+      "split": "dev",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.8253
+    },
+    {
+      "id": "en-dev-27",
+      "lang": "en",
+      "split": "dev",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "contradict",
+      "confidence": 0.6133
+    },
+    {
+      "id": "en-dev-28",
+      "lang": "en",
+      "split": "dev",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9916
+    },
+    {
+      "id": "en-dev-29",
+      "lang": "en",
+      "split": "dev",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9988
+    },
+    {
+      "id": "en-dev-30",
+      "lang": "en",
+      "split": "dev",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.7105
+    },
+    {
+      "id": "en-test-01",
+      "lang": "en",
+      "split": "test",
+      "label": "agree",
+      "note": "term stated as a range",
+      "predicted": "agree",
+      "confidence": 0.9551
+    },
+    {
+      "id": "en-test-02",
+      "lang": "en",
+      "split": "test",
+      "label": "agree",
+      "note": "word order paraphrase",
+      "predicted": "agree",
+      "confidence": 0.9978
+    },
+    {
+      "id": "en-test-03",
+      "lang": "en",
+      "split": "test",
+      "label": "agree",
+      "note": "paraphrase",
+      "predicted": "agree",
+      "confidence": 0.9154
+    },
+    {
+      "id": "en-test-04",
+      "lang": "en",
+      "split": "test",
+      "label": "agree",
+      "note": "paraphrase",
+      "predicted": "unrelated",
+      "confidence": 0.8232
+    },
+    {
+      "id": "en-test-05",
+      "lang": "en",
+      "split": "test",
+      "label": "agree",
+      "note": "double negative kept",
+      "predicted": "agree",
+      "confidence": 0.997
+    },
+    {
+      "id": "en-test-06",
+      "lang": "en",
+      "split": "test",
+      "label": "agree",
+      "note": "number and source kept",
+      "predicted": "agree",
+      "confidence": 0.9979
+    },
+    {
+      "id": "en-test-07",
+      "lang": "en",
+      "split": "test",
+      "label": "agree",
+      "note": "paraphrase of a finding",
+      "predicted": "agree",
+      "confidence": 0.9881
+    },
+    {
+      "id": "en-test-08",
+      "lang": "en",
+      "split": "test",
+      "label": "agree",
+      "note": "count and entity kept",
+      "predicted": "agree",
+      "confidence": 0.994
+    },
+    {
+      "id": "en-test-09",
+      "lang": "en",
+      "split": "test",
+      "label": "agree",
+      "note": "paraphrase",
+      "predicted": "agree",
+      "confidence": 0.9079
+    },
+    {
+      "id": "en-test-10",
+      "lang": "en",
+      "split": "test",
+      "label": "agree",
+      "note": "paraphrase",
+      "predicted": "agree",
+      "confidence": 0.9916
+    },
+    {
+      "id": "en-test-11",
+      "lang": "en",
+      "split": "test",
+      "label": "contradict",
+      "note": "digit transposition",
+      "predicted": "contradict",
+      "confidence": 0.9978
+    },
+    {
+      "id": "en-test-12",
+      "lang": "en",
+      "split": "test",
+      "label": "contradict",
+      "note": "year mismatch",
+      "predicted": "contradict",
+      "confidence": 0.9482
+    },
+    {
+      "id": "en-test-13",
+      "lang": "en",
+      "split": "test",
+      "label": "contradict",
+      "note": "number mismatch",
+      "predicted": "contradict",
+      "confidence": 0.9974
+    },
+    {
+      "id": "en-test-14",
+      "lang": "en",
+      "split": "test",
+      "label": "contradict",
+      "note": "explicit negation",
+      "predicted": "contradict",
+      "confidence": 0.9988
+    },
+    {
+      "id": "en-test-15",
+      "lang": "en",
+      "split": "test",
+      "label": "contradict",
+      "note": "cause swap",
+      "predicted": "contradict",
+      "confidence": 0.9967
+    },
+    {
+      "id": "en-test-16",
+      "lang": "en",
+      "split": "test",
+      "label": "contradict",
+      "note": "number mismatch",
+      "predicted": "contradict",
+      "confidence": 0.9951
+    },
+    {
+      "id": "en-test-17",
+      "lang": "en",
+      "split": "test",
+      "label": "contradict",
+      "note": "polarity",
+      "predicted": "contradict",
+      "confidence": 0.9995
+    },
+    {
+      "id": "en-test-18",
+      "lang": "en",
+      "split": "test",
+      "label": "contradict",
+      "note": "modal contradiction",
+      "predicted": "contradict",
+      "confidence": 0.9995
+    },
+    {
+      "id": "en-test-19",
+      "lang": "en",
+      "split": "test",
+      "label": "contradict",
+      "note": "count mismatch",
+      "predicted": "contradict",
+      "confidence": 0.9989
+    },
+    {
+      "id": "en-test-20",
+      "lang": "en",
+      "split": "test",
+      "label": "contradict",
+      "note": "quantifier contradiction",
+      "predicted": "contradict",
+      "confidence": 0.9979
+    },
+    {
+      "id": "en-test-21",
+      "lang": "en",
+      "split": "test",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9971
+    },
+    {
+      "id": "en-test-22",
+      "lang": "en",
+      "split": "test",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9985
+    },
+    {
+      "id": "en-test-23",
+      "lang": "en",
+      "split": "test",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9094
+    },
+    {
+      "id": "en-test-24",
+      "lang": "en",
+      "split": "test",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9907
+    },
+    {
+      "id": "en-test-25",
+      "lang": "en",
+      "split": "test",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9918
+    },
+    {
+      "id": "en-test-26",
+      "lang": "en",
+      "split": "test",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9971
+    },
+    {
+      "id": "en-test-27",
+      "lang": "en",
+      "split": "test",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "contradict",
+      "confidence": 0.7068
+    },
+    {
+      "id": "en-test-28",
+      "lang": "en",
+      "split": "test",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9972
+    },
+    {
+      "id": "en-test-29",
+      "lang": "en",
+      "split": "test",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.8004
+    },
+    {
+      "id": "en-test-30",
+      "lang": "en",
+      "split": "test",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9981
+    },
+    {
+      "id": "ar-dev-01",
+      "lang": "ar",
+      "split": "dev",
+      "label": "agree",
+      "note": "term stated as a range",
+      "predicted": "agree",
+      "confidence": 0.9963
+    },
+    {
+      "id": "ar-dev-02",
+      "lang": "ar",
+      "split": "dev",
+      "label": "agree",
+      "note": "paraphrase, number kept",
+      "predicted": "agree",
+      "confidence": 0.9987
+    },
+    {
+      "id": "ar-dev-03",
+      "lang": "ar",
+      "split": "dev",
+      "label": "agree",
+      "note": "paraphrase",
+      "predicted": "agree",
+      "confidence": 0.9979
+    },
+    {
+      "id": "ar-dev-04",
+      "lang": "ar",
+      "split": "dev",
+      "label": "agree",
+      "note": "modal paraphrase",
+      "predicted": "agree",
+      "confidence": 0.958
+    },
+    {
+      "id": "ar-dev-05",
+      "lang": "ar",
+      "split": "dev",
+      "label": "agree",
+      "note": "cause restated",
+      "predicted": "agree",
+      "confidence": 0.9987
+    },
+    {
+      "id": "ar-dev-06",
+      "lang": "ar",
+      "split": "dev",
+      "label": "agree",
+      "note": "negation kept in both",
+      "predicted": "agree",
+      "confidence": 0.9991
+    },
+    {
+      "id": "ar-dev-07",
+      "lang": "ar",
+      "split": "dev",
+      "label": "agree",
+      "note": "paraphrase",
+      "predicted": "agree",
+      "confidence": 0.9986
+    },
+    {
+      "id": "ar-dev-08",
+      "lang": "ar",
+      "split": "dev",
+      "label": "agree",
+      "note": "paraphrase of a finding",
+      "predicted": "agree",
+      "confidence": 0.9981
+    },
+    {
+      "id": "ar-dev-09",
+      "lang": "ar",
+      "split": "dev",
+      "label": "agree",
+      "note": "entity and date kept",
+      "predicted": "agree",
+      "confidence": 0.9991
+    },
+    {
+      "id": "ar-dev-10",
+      "lang": "ar",
+      "split": "dev",
+      "label": "agree",
+      "note": "synonym",
+      "predicted": "agree",
+      "confidence": 0.9988
+    },
+    {
+      "id": "ar-dev-11",
+      "lang": "ar",
+      "split": "dev",
+      "label": "contradict",
+      "note": "number mismatch",
+      "predicted": "contradict",
+      "confidence": 0.9987
+    },
+    {
+      "id": "ar-dev-12",
+      "lang": "ar",
+      "split": "dev",
+      "label": "contradict",
+      "note": "date mismatch",
+      "predicted": "contradict",
+      "confidence": 0.974
+    },
+    {
+      "id": "ar-dev-13",
+      "lang": "ar",
+      "split": "dev",
+      "label": "contradict",
+      "note": "direct negation of fact",
+      "predicted": "contradict",
+      "confidence": 0.9993
+    },
+    {
+      "id": "ar-dev-14",
+      "lang": "ar",
+      "split": "dev",
+      "label": "contradict",
+      "note": "status mismatch",
+      "predicted": "contradict",
+      "confidence": 0.9993
+    },
+    {
+      "id": "ar-dev-15",
+      "lang": "ar",
+      "split": "dev",
+      "label": "contradict",
+      "note": "entity swap",
+      "predicted": "contradict",
+      "confidence": 0.9955
+    },
+    {
+      "id": "ar-dev-16",
+      "lang": "ar",
+      "split": "dev",
+      "label": "contradict",
+      "note": "number mismatch",
+      "predicted": "contradict",
+      "confidence": 0.9981
+    },
+    {
+      "id": "ar-dev-17",
+      "lang": "ar",
+      "split": "dev",
+      "label": "contradict",
+      "note": "quantifier and polarity",
+      "predicted": "contradict",
+      "confidence": 0.9993
+    },
+    {
+      "id": "ar-dev-18",
+      "lang": "ar",
+      "split": "dev",
+      "label": "contradict",
+      "note": "explicit negation",
+      "predicted": "contradict",
+      "confidence": 0.997
+    },
+    {
+      "id": "ar-dev-19",
+      "lang": "ar",
+      "split": "dev",
+      "label": "contradict",
+      "note": "number mismatch",
+      "predicted": "contradict",
+      "confidence": 0.9989
+    },
+    {
+      "id": "ar-dev-20",
+      "lang": "ar",
+      "split": "dev",
+      "label": "contradict",
+      "note": "scope mismatch",
+      "predicted": "contradict",
+      "confidence": 0.9996
+    },
+    {
+      "id": "ar-dev-21",
+      "lang": "ar",
+      "split": "dev",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9991
+    },
+    {
+      "id": "ar-dev-22",
+      "lang": "ar",
+      "split": "dev",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9965
+    },
+    {
+      "id": "ar-dev-23",
+      "lang": "ar",
+      "split": "dev",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9978
+    },
+    {
+      "id": "ar-dev-24",
+      "lang": "ar",
+      "split": "dev",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9866
+    },
+    {
+      "id": "ar-dev-25",
+      "lang": "ar",
+      "split": "dev",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9989
+    },
+    {
+      "id": "ar-dev-26",
+      "lang": "ar",
+      "split": "dev",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9979
+    },
+    {
+      "id": "ar-dev-27",
+      "lang": "ar",
+      "split": "dev",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.8606
+    },
+    {
+      "id": "ar-dev-28",
+      "lang": "ar",
+      "split": "dev",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9116
+    },
+    {
+      "id": "ar-dev-29",
+      "lang": "ar",
+      "split": "dev",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9994
+    },
+    {
+      "id": "ar-dev-30",
+      "lang": "ar",
+      "split": "dev",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9991
+    },
+    {
+      "id": "ar-test-01",
+      "lang": "ar",
+      "split": "test",
+      "label": "agree",
+      "note": "term stated as a range",
+      "predicted": "agree",
+      "confidence": 0.9978
+    },
+    {
+      "id": "ar-test-02",
+      "lang": "ar",
+      "split": "test",
+      "label": "agree",
+      "note": "word order paraphrase",
+      "predicted": "agree",
+      "confidence": 0.9986
+    },
+    {
+      "id": "ar-test-03",
+      "lang": "ar",
+      "split": "test",
+      "label": "agree",
+      "note": "paraphrase",
+      "predicted": "agree",
+      "confidence": 0.9971
+    },
+    {
+      "id": "ar-test-04",
+      "lang": "ar",
+      "split": "test",
+      "label": "agree",
+      "note": "paraphrase",
+      "predicted": "agree",
+      "confidence": 0.9974
+    },
+    {
+      "id": "ar-test-05",
+      "lang": "ar",
+      "split": "test",
+      "label": "agree",
+      "note": "double negative kept",
+      "predicted": "agree",
+      "confidence": 0.9986
+    },
+    {
+      "id": "ar-test-06",
+      "lang": "ar",
+      "split": "test",
+      "label": "agree",
+      "note": "number and source kept",
+      "predicted": "agree",
+      "confidence": 0.9989
+    },
+    {
+      "id": "ar-test-07",
+      "lang": "ar",
+      "split": "test",
+      "label": "agree",
+      "note": "paraphrase of a finding",
+      "predicted": "agree",
+      "confidence": 0.9985
+    },
+    {
+      "id": "ar-test-08",
+      "lang": "ar",
+      "split": "test",
+      "label": "agree",
+      "note": "count and entity kept",
+      "predicted": "agree",
+      "confidence": 0.9982
+    },
+    {
+      "id": "ar-test-09",
+      "lang": "ar",
+      "split": "test",
+      "label": "agree",
+      "note": "paraphrase",
+      "predicted": "agree",
+      "confidence": 0.9964
+    },
+    {
+      "id": "ar-test-10",
+      "lang": "ar",
+      "split": "test",
+      "label": "agree",
+      "note": "paraphrase",
+      "predicted": "agree",
+      "confidence": 0.9989
+    },
+    {
+      "id": "ar-test-11",
+      "lang": "ar",
+      "split": "test",
+      "label": "contradict",
+      "note": "digit transposition",
+      "predicted": "contradict",
+      "confidence": 0.9966
+    },
+    {
+      "id": "ar-test-12",
+      "lang": "ar",
+      "split": "test",
+      "label": "contradict",
+      "note": "year mismatch",
+      "predicted": "contradict",
+      "confidence": 0.9517
+    },
+    {
+      "id": "ar-test-13",
+      "lang": "ar",
+      "split": "test",
+      "label": "contradict",
+      "note": "number mismatch",
+      "predicted": "contradict",
+      "confidence": 0.9969
+    },
+    {
+      "id": "ar-test-14",
+      "lang": "ar",
+      "split": "test",
+      "label": "contradict",
+      "note": "explicit negation",
+      "predicted": "contradict",
+      "confidence": 0.9987
+    },
+    {
+      "id": "ar-test-15",
+      "lang": "ar",
+      "split": "test",
+      "label": "contradict",
+      "note": "cause swap",
+      "predicted": "contradict",
+      "confidence": 0.9994
+    },
+    {
+      "id": "ar-test-16",
+      "lang": "ar",
+      "split": "test",
+      "label": "contradict",
+      "note": "number mismatch",
+      "predicted": "contradict",
+      "confidence": 0.9974
+    },
+    {
+      "id": "ar-test-17",
+      "lang": "ar",
+      "split": "test",
+      "label": "contradict",
+      "note": "polarity",
+      "predicted": "contradict",
+      "confidence": 0.9997
+    },
+    {
+      "id": "ar-test-18",
+      "lang": "ar",
+      "split": "test",
+      "label": "contradict",
+      "note": "modal contradiction",
+      "predicted": "contradict",
+      "confidence": 0.9998
+    },
+    {
+      "id": "ar-test-19",
+      "lang": "ar",
+      "split": "test",
+      "label": "contradict",
+      "note": "count mismatch",
+      "predicted": "agree",
+      "confidence": 0.9983
+    },
+    {
+      "id": "ar-test-20",
+      "lang": "ar",
+      "split": "test",
+      "label": "contradict",
+      "note": "quantifier contradiction",
+      "predicted": "contradict",
+      "confidence": 0.9989
+    },
+    {
+      "id": "ar-test-21",
+      "lang": "ar",
+      "split": "test",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9994
+    },
+    {
+      "id": "ar-test-22",
+      "lang": "ar",
+      "split": "test",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9993
+    },
+    {
+      "id": "ar-test-23",
+      "lang": "ar",
+      "split": "test",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9993
+    },
+    {
+      "id": "ar-test-24",
+      "lang": "ar",
+      "split": "test",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9988
+    },
+    {
+      "id": "ar-test-25",
+      "lang": "ar",
+      "split": "test",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "agree",
+      "confidence": 0.9728
+    },
+    {
+      "id": "ar-test-26",
+      "lang": "ar",
+      "split": "test",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9994
+    },
+    {
+      "id": "ar-test-27",
+      "lang": "ar",
+      "split": "test",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9991
+    },
+    {
+      "id": "ar-test-28",
+      "lang": "ar",
+      "split": "test",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9994
+    },
+    {
+      "id": "ar-test-29",
+      "lang": "ar",
+      "split": "test",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9991
+    },
+    {
+      "id": "ar-test-30",
+      "lang": "ar",
+      "split": "test",
+      "label": "unrelated",
+      "note": "different topic",
+      "predicted": "unrelated",
+      "confidence": 0.9993
+    }
+  ]
+}

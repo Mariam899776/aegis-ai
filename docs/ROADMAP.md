@@ -646,10 +646,17 @@ still open, a contract value more than twice the median of the values the librar
 and the supplier rule was deleted rather than kept as inventory. A document that produces
 no facts is still reported, marked `nature="coverage"` and read apart from the risks.
 
-Not built: project and supplier profiles, and NLI for prose. The NLI route is approved on
-one condition: a model ships only with measured per-class precision and recall on a
-labelled sample and an abstain threshold set from those numbers, or the gap is documented
-and left open.
+Prose contradiction judgement is measured rather than assumed: 120 labelled sentence pairs
+(60 English, 60 Arabic, 40 per label, dev and test halves), a multilingual cross-encoder at
+0.933 accuracy and 0.95 precision and recall on contradictions, against 0.333 for the
+majority-class baseline and 0.533 for the lexical judge the application ships. The threshold
+is 0.70, chosen on the dev half. The measurement's own limits are in docs/NLI.md, including
+the two Arabic errors that arrive above every usable threshold, which is why the model is an
+opt-in extra and the lexical judge is the default.
+
+Not built: project and supplier profiles, and the wiring of the prose judge into the
+register's contradiction detection. Prose contradictions in the register are therefore still
+undetected, and that is a named gap rather than a clean sheet.
 
 ---
 
