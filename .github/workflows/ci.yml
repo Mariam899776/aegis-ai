@@ -102,3 +102,63 @@ jobs:
           push: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  retrieval-benchmark:
+    name: Retrieval benchmark (all three modes)
+    # Runs where there is memory: the embedding model, the cross-encoder and a
+    # 63-document index do not fit on the development machine, which killed this
+    # run with the process out of memory. A published third row is what lets the
+    # retrieval default be decided on evidence.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: pgvector/pgvector:1.0.0-pg17
+        env:
+          POSTGRES_USER: aegis
+          POSTGRES_PASSWORD: aegis
+          POSTGRES_DB: aegis
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U aegis"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install OCR engine
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-ara
+
+      - name: Install
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e '.[dev]'
+
+      - name: Measure the three retrieval modes
+        working-directory: backend
+        env:
+          WRITE_BENCHMARK: "1"
+          BENCH_MODES: dense,hybrid,hybrid_rerank
+          AEGIS_TEST_DB_URL: postgresql+psycopg://aegis:aegis@localhost:5432/aegis
+          AEGIS_ENVIRONMENT: test
+          AEGIS_SECURITY_JWT_SECRET: benchmark-secret
+        run: |
+          python -m pytest tests/test_retrieval_modes.py -q -s | tee /tmp/benchmark.log
+          cat docs/RETRIEVAL.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the numbers
+        uses: actions/upload-artifact@v4
+        with:
+          name: retrieval-benchmark
+          path: |
+            docs/RETRIEVAL.md
+            /tmp/benchmark.log
