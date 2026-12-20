@@ -46,6 +46,20 @@ from app.services.vector import VectorPoint, VectorStore, build_vector_store
 logger = get_logger(__name__)
 
 
+def _indexed_text(document: object, draft: object) -> str:
+    """The text a chunk is indexed under: its document name, its section path, then the text.
+
+    Retrieval reads this; citations read the stored content, so a prefix can never appear in a
+    quote. A document name is what a question usually uses to identify which of sixty near
+    identical contracts it means, and the section path says where inside it to look.
+    """
+    title = getattr(document, "title", None) or getattr(document, "filename", "") or ""
+    sections = list(getattr(draft, "section_path", None) or [])
+    header = " · ".join(part for part in [title, " › ".join(sections)] if part)
+    body = getattr(draft, "content", "") or ""
+    return f"{header}\n{body}" if header else body
+
+
 class IngestionService:
     def __init__(
         self,
@@ -315,7 +329,13 @@ class IngestionService:
                 strategy=self.settings.chunk_strategy,
                 ordinal=ordinal,
                 content=draft.content,
-                search_text=search_text(draft.content),
+                # What is searched carries the document's own name and the section path the
+                # chunk sits under; what is stored and quoted does not. A section chunk saying
+                # "The contract runs for twelve months and its total value is EGP 3,350,000"
+                # contains no reference at all, so a question naming contract NW-C-2025-005
+                # could only match chunks that do not hold the value. That is an indexing
+                # defect, not a ranking one, and a reranker would have hidden it.
+                search_text=search_text(_indexed_text(document, draft)),
                 content_hash=draft.content_hash,
                 token_count=draft.token_count,
                 page_from=draft.page_from,
@@ -337,7 +357,10 @@ class IngestionService:
             return len(rows), 0, 0.0
 
         started = time.perf_counter()
-        vectors = self.embedder.embed_texts([row.content for row in embeddable])
+        # The same contextual text the lexical index holds, so the two halves of the hybrid
+        # search see the document name and section path rather than one seeing it and the
+        # other not.
+        vectors = self.embedder.embed_texts([row.search_text or row.content for row in embeddable])
         embed_ms = round((time.perf_counter() - started) * 1000, 1)
 
         self.vector_store.ensure_ready(self.embedder.dimensions)
