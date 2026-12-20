@@ -1,3 +1,0 @@
-/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/platformdirs/api.py:459: RuntimeDirWarning: XDG_RUNTIME_DIR is not set, falling back to /tmp/runtime-1000
-  return Path(self.user_runtime_dir)
-postgresql://postgres:@/postgres?host=/tmp/aegis-stack-pg
