@@ -134,6 +134,10 @@ Wired in, over a bounded candidate set, and it fires:
   documents were written by me to make the feature fire.** They are evidence that the path
   works end to end; they are not evidence that real documents produce prose contradictions,
   and nothing in this repository should be read as claiming the second.
+* The two files are marked as such in `sample_data/corpus/README.md`, which names them, says
+  why they exist and states the limit of what they prove. The register reports their
+  contradiction like any other, because the register cannot know why a document was written;
+  the honesty lives in the corpus README and in this page.
 
 * The register pairs prose claims across documents on the same (subject, prose attribute),
   at most six pairs per group, and judges each pair. A contradicted pair becomes a
