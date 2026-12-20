@@ -78,10 +78,46 @@ Arabic penalty clause with its sentence quoted. The unread-document count fell b
 That is the honest shape of the improvement: one document moved from unread to read, with two
 of its eight facts still missed and its subject attributed to the wrong party.
 
-## Not done yet
+## A scanned Arabic page, verified
 
-* Arabic OCR on a scanned document, verified in CI. The language pack is absent on the
-  development machine and present in the CI image, so this runs there and asserts the text.
-* Subject attribution for letters, which is where the wrong-party defect above lives.
+`sample_data/corpus/supplier-letter-alnoor-ar-scanned.pdf` is the letter rendered to an image
+and saved with no text layer, so the only way to read it is OCR. Two tests run on it in CI,
+where the Arabic language pack is installed: one asserts the page is read as Arabic and
+contains the words the letter contains, and one uploads the scan, asserts the stored chunks
+carry Arabic text, and asserts the register then reports the document as read rather than
+unread. Both skip on a machine without the pack, and the skip is in the output rather than
+hidden.
+
+What the scan proves, and what it does not:
+
+* The page reads well. The stored text contains the letter's Arabic sentences almost
+  verbatim.
+* **The penalty percentage is lost.** OCR read "2%" as "962". The percentage rule therefore
+  finds nothing in the scan, and the penalty risk that the text version produces does not
+  appear. Repairing it would mean deciding that "962" means 2%, which is inventing a value,
+  and the OCR module's own rule is that repair never changes letters or words because the
+  stored text is what a citation will quote. So the test asserts the smaller true claim - the
+  document is readable - and this paragraph records the fact that a scanned Arabic penalty
+  clause is not scored today.
+
+## Subject direction: fixed for letters
+
+The wrong-party defect recorded above is fixed. Direction is read from the markers a letter
+carries - خطاب مورد, من, From, Letter from, To, إلى - and the phrase that established it
+travels with the fact, so a reader can check the attribution and not only the figure. The
+penalty risk for the Arabic letter now reads:
+
+    Penalty exposure stated for النور للخدمات اللوجستية
+
+with the rationale ending: The party is read as the sender from "خطاب مورد - النور للخدمات اللوجستية".
+
+A document that establishes no direction gets no party subject at all rather than defaulting
+to the first organisation named, because a silent default is how the wrong party gets blamed.
+A contract, which states no direction, is still identified by its own reference.
+
+## Still open
+
 * An Arabic labelled set for fact extraction comparable to the NLI set: this page measures one
   document, not a distribution, and one document is a demonstration, not a benchmark.
+* A scanned Arabic penalty clause is not scored, for the OCR reason above.
+* Composed numbers above twenty, and prose contradictions in Arabic, produce nothing.

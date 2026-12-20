@@ -226,7 +226,18 @@ def build_register(
     if penalties:
         subjects = sorted({fact.subject for fact in penalties})
         for subject in subjects:
-            evidence = [_evidence(fact, titles) for fact in penalties if fact.subject == subject]
+            penalty_facts = [fact for fact in penalties if fact.subject == subject]
+            evidence = [_evidence(fact, titles) for fact in penalty_facts]
+            # The direction a letter was sent in is quoted when it decided the party, so a
+            # reader can check the attribution and not only the fact.
+            direction = next(
+                (
+                    fact.extra.get("direction")
+                    for fact in penalty_facts
+                    if fact.extra.get("direction")
+                ),
+                "",
+            )
             add(
                 RiskItem(
                     category="contractual",
@@ -239,6 +250,11 @@ def build_register(
                         "A penalty is written into the documents. Severity 3 because a penalty "
                         "is a direct cost; likelihood 2 because it only applies if the "
                         "obligation is breached."
+                        + (
+                            f' The party is read as the sender from "{direction}".'
+                            if direction
+                            else ""
+                        )
                     ),
                     evidence=tuple(evidence),
                     subject=subject,

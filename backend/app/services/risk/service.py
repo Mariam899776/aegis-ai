@@ -37,6 +37,7 @@ from app.services.risk.facts import (
 )
 from app.services.risk.facts_ar import extract_arabic_facts, has_arabic
 from app.services.risk.nli import ProseJudge, default_judge
+from app.services.risk.parties import read_direction
 from app.services.risk.register import DocumentFacts, Register, build_register
 from app.services.tenancy.service import Principal
 
@@ -65,6 +66,26 @@ def phrase_page(chunks: list[Chunk], phrases: tuple[str, ...]) -> int | None:
         if found:
             return chunk.page_from
     return None
+
+
+def _ocr_pages(value: object) -> int:
+    """How many pages were OCR'd, from whatever the ingestion layer recorded.
+
+    The stored value is a count in some documents and a list of page numbers in others, and
+    an int() on the list raised, which took the whole register down for any organization
+    with one scanned document. Found by a test that uploads a scan, not by a unit test that
+    hands over a tidy integer.
+    """
+    if value is None:
+        return 0
+    if isinstance(value, int):
+        return value
+    if isinstance(value, list | tuple | set):
+        return len(value)
+    try:
+        return int(str(value))
+    except (TypeError, ValueError):
+        return 0
 
 
 @dataclass
@@ -108,13 +129,21 @@ class RiskService:
                 if match:
                     reference = match.group(1).strip()
                     break
+            # Who the document is from, read from a marker and carried with the fact. A
+            # letter that establishes no direction gets no party subject: filing a
+            # supplier's figure against whoever is named first is how the wrong party ends
+            # up blamed.
+            direction = read_direction(text)
+            party_subject = direction.sender.name if direction.sender else None
+            direction_phrase = direction.sender.phrase if direction.sender else ""
             facts = []
             mentions: dict[str, tuple[int | None, str]] = {}
             for chunk in chunks:
                 for tag, sentence in equipment_mentions(chunk.content):
                     mentions.setdefault(tag, (chunk.page_from, sentence))
                 for claim in prose_claims(
-                    chunk.content, default_subject=organisation(text) or reference
+                    chunk.content,
+                    default_subject=party_subject or organisation(text) or reference,
                 ):
                     facts.append(
                         type(claim)(
@@ -127,11 +156,12 @@ class RiskService:
                             }
                         )
                     )
-                extracted = list(extract_facts(chunk.content, default_subject=reference))
+                value_subject = reference or party_subject
+                extracted = list(extract_facts(chunk.content, default_subject=value_subject))
                 if has_arabic(chunk.content):
                     # A second pass with Arabic grammar and vocabulary. The English pass
                     # still runs, because a bilingual document mixes both in one page.
-                    extracted += extract_arabic_facts(chunk.content, default_subject=reference)
+                    extracted += extract_arabic_facts(chunk.content, default_subject=value_subject)
                 for item in extracted:
                     facts.append(
                         type(item)(
@@ -141,6 +171,11 @@ class RiskService:
                                 "chunk_id": chunk.id,
                                 "page": chunk.page_from,
                                 "document_title": document.title or document.filename,
+                                "extra": (
+                                    {**item.extra, "direction": direction_phrase}
+                                    if direction_phrase and item.subject == party_subject
+                                    else item.extra
+                                ),
                             }
                         )
                     )
@@ -175,7 +210,7 @@ class RiskService:
                     title=document.title or document.filename,
                     document_type=document_type,
                     page_count=document.page_count or 0,
-                    ocr_pages=int(extra.get("ocr_pages") or 0),
+                    ocr_pages=_ocr_pages(extra.get("ocr_pages")),
                     facts=tuple(facts),
                     equipment=tuple(mentions),
                     equipment_mentions=tuple(

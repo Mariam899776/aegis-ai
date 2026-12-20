@@ -780,12 +780,28 @@ def test_the_corpus_contracts_state_their_term_and_the_audit_report_its_findings
 @pytest.mark.integration
 @requires_db
 def test_coverage_warnings_are_separated_from_risks_in_the_api(
-    api: TestClient, register_org, db: Session
+    api: TestClient, register_org, db: Session, tmp_path: pathlib.Path
 ) -> None:
     """A document the register cannot read is reported apart from the risks it found."""
     owner = register_org()
     upload(api, owner["headers"], CORPUS / "contract-alnoor-logistics-2025.pdf")
-    upload(api, owner["headers"], CORPUS / "supplier-letter-alnoor-ar.txt")
+    # A document that states nothing the rules can read. Written here rather than borrowed
+    # from the corpus, because the corpus documents all yield facts now that the Arabic
+    # pass exists and the scan is OCR'd in this environment.
+    blank = tmp_path / "neutral-memo.txt"
+    blank.write_text(
+        "Internal memo. The warehouse was repainted in the spring. "
+        "Nothing in this note states a figure, a date or a position.",
+        encoding="utf-8",
+    )
+    with blank.open("rb") as handle:
+        uploaded = api.post(
+            "/api/v1/documents",
+            headers=owner["headers"],
+            files={"file": ("neutral-memo.txt", handle, "text/plain")},
+            data={"document_type": "other"},
+        )
+    assert uploaded.status_code == 201, uploaded.text
     built = api.post("/api/v1/risks/register", headers=owner["headers"]).json()
     assert built["coverage"] >= 1, built
     assert built["risks"] == built["items"] - built["coverage"]
