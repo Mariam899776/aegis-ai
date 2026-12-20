@@ -76,6 +76,13 @@ def gate_node(state: AgentState, config: AgentConfig) -> dict[str, Any]:
     """Stop for a human when the evidence says one is needed."""
     started = _now_ms()
     assessment = state.get("risk") or {}
+    if state.get("approved") is True:
+        # One approval covers the run. Asking again on every retry would make the same
+        # human answer the same question repeatedly and read as if the first answer
+        # had been ignored.
+        update = _step(state, "gate", "already approved", started, {"requires_approval": True})
+        update["approved"] = True
+        return update
     if not assessment.get("requires_approval"):
         update = _step(state, "gate", "skipped", started, {"requires_approval": False})
         update["approved"] = True

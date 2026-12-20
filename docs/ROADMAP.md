@@ -605,9 +605,14 @@ test_the_database_refuses_an_edge_without_a_chunk
 **Acceptance**: every run is reproducible from its trace, and no run exceeds its retry or latency
 budget.
 
-**Status.** The graph, corrective retrieval, checkpointing, approval gate, API and tests are built
-and green (211 tests). The run inspector page is not built yet: the API returns everything it needs
-(`GET /agent/runs/{id}` carries the trace), so the page is a view over data that already exists.
+**Status.** Built: the graph, corrective retrieval, checkpointing, the approval gate, the API, the
+run inspector page and the tests. One approval covers the rest of a run: a retry after approval does
+not ask again, which the tests assert.
+
+What it does not do: the chat page does not run through the agent yet. It still uses the Milestone 5
+answer path, and the agent is a separate surface until the frontend integration milestone wires them
+together. The risk node is a stub for Milestone 9: it counts distinct documents and flags thin
+evidence, and it is not yet the risk register.
 
 
 ---

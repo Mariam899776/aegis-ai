@@ -1,4 +1,5 @@
 import {
+  Play,
   Activity,
   Building2,
   FileSearch,
@@ -42,7 +43,7 @@ export interface AppRoute {
  * The milestone this build reports. One constant, because a footer that names the
  * milestone by hand drifts behind the work - it did, twice.
  */
-export const CURRENT_MILESTONE = { number: 7, name: "knowledge graph" } as const;
+export const CURRENT_MILESTONE = { number: 8, name: "agentic retrieval" } as const;
 
 export const APP_ROUTES: AppRoute[] = [
   {
@@ -100,6 +101,14 @@ export const APP_ROUTES: AppRoute[] = [
     group: "Intelligence",
     milestone: null,
     description: "The exact passage behind every cited claim.",
+  },
+  {
+    path: "/agent",
+    label: "Agent Runs",
+    icon: Play,
+    group: "Intelligence",
+    milestone: null,
+    description: "Every reasoning run: nodes, timings, decisions, retries and approvals.",
   },
   {
     path: "/graph",

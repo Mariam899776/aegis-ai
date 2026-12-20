@@ -242,3 +242,20 @@ def test_a_denied_approval_abstains_and_says_so() -> None:
     resumed = graph.invoke(Command(resume={"approved": False}), thread)
     assert resumed["abstention"] == "approval_denied"
     assert resumed["claims"] == []
+
+
+def test_one_approval_covers_the_rest_of_the_run() -> None:
+    """A retry must not ask the same human the same question again."""
+    context = FakeContext([CHUNK], claims=[])
+    graph, thread, _ = run_graph(
+        context,
+        _state("What is the penalty for late delivery?"),
+        AgentConfig(max_retries=1),
+        checkpointer=MemorySaver(),
+    )
+    resumed = graph.invoke(Command(resume={"approved": True}), thread)
+    gates = [step for step in resumed["trace"] if step["node"] == "gate"]
+    assert gates[0]["decision"] == "approved"
+    assert all(step["decision"] != "approved" for step in gates[1:])
+    assert resumed["retries"] == 1
+    assert resumed["abstention"] == "evidence_exhausted"
