@@ -38,6 +38,12 @@ export interface AppRoute {
  * not been reached yet render an explicit "not built yet" state rather than a
  * mock-up, so nothing on screen can be mistaken for working functionality.
  */
+/**
+ * The milestone this build reports. One constant, because a footer that names the
+ * milestone by hand drifts behind the work - it did, twice.
+ */
+export const CURRENT_MILESTONE = { number: 6, name: "hybrid retrieval" } as const;
+
 export const APP_ROUTES: AppRoute[] = [
   {
     path: "/",

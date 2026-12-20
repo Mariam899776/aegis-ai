@@ -38,6 +38,7 @@ from app.services.embeddings.service import EmbeddingService
 from app.services.ingestion import parsers
 from app.services.ingestion.storage import DocumentStorage
 from app.services.ingestion.validation import detect, enforce_size
+from app.services.retrieval.text import search_text
 from app.services.tenancy.service import Principal
 from app.services.vector import VectorPoint, VectorStore, build_vector_store
 
@@ -300,6 +301,7 @@ class IngestionService:
                 strategy=self.settings.chunk_strategy,
                 ordinal=ordinal,
                 content=draft.content,
+                search_text=search_text(draft.content),
                 content_hash=draft.content_hash,
                 token_count=draft.token_count,
                 page_from=draft.page_from,

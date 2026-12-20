@@ -1,0 +1,5 @@
+Incident report INC-2025-023
+Incident details
+Reference INC-2025-023. Date 4 September 2025. Severity Medium.
+Description
+On 4 September 2025 forklift FL-12 struck a racking upright in bay 7 during the night shift.

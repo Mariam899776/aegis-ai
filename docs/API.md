@@ -219,7 +219,7 @@ resolved in SQL and passed into the vector query, so a restricted chunk never oc
 ### `POST /api/v1/retrieval/search`
 
 ```json
-{"query": "What is the penalty for a late delivery?", "top_k": 5, "min_score": 0.45}
+{"query": "What is the penalty for a late delivery?", "top_k": 5, "min_score": 0.45, "mode": "hybrid"}
 ```
 
 ```json
@@ -248,6 +248,12 @@ resolved in SQL and passed into the vector query, so a restricted chunk never oc
   ]
 }
 ```
+
+`mode` selects the retriever: `dense` (the default, and what the measurement supports), `hybrid`
+(dense plus PostgreSQL full-text, fused with reciprocal rank fusion) or `hybrid_rerank` (hybrid, then
+a local cross-encoder). Each result reports `dense_rank`, `sparse_rank`, `fused_score` and
+`rerank_score`, so a caller can see why something ranked where it did. `docs/RETRIEVAL.md` carries
+the measured comparison.
 
 `answerable` is false when nothing was retrieved or the best score is below `min_score`, and
 `reason` says which: `no_documents_readable`, `no_indexed_content`, `no_match` or

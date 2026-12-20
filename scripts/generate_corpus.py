@@ -24,6 +24,30 @@ from docx import Document as DocxDocument
 from openpyxl import Workbook
 from PIL import Image, ImageDraw, ImageFont
 
+
+ARABIC_LETTER = {
+    "file": "supplier-letter-alnoor-ar.txt",
+    "body": """مجموعة نورث ويند الصناعية
+
+خطاب مورد - النور للخدمات اللوجستية
+التاريخ: 12 مايو 2025
+
+السيد مدير المشتريات المحترم،
+
+نود أن نحيطكم علماً بأن أسطول النقل لدينا يعمل حالياً بأربع عشرة شاحنة مبردة، بعد إضافة شاحنتين
+جديدتين في شهر أبريل. تبلغ سعة كل شاحنة ثمانية عشر طناً.
+
+بخصوص غرامات التأخير، نطلب مراجعة البند 4.2 من العقد، لأن حساب الغرامة بنسبة 2% من قيمة العقد
+الشهرية لكل أسبوع تأخير يضع عبئاً غير متوقع على التشغيل خلال موسم الذروة.
+
+كما نرفق شهادة الصيانة الدورية للمستودع، ونؤكد التزامنا بمواعيد التسليم من الساعة السادسة حتى
+العاشرة صباحاً.
+
+وتفضلوا بقبول فائق الاحترام،
+قسم العمليات - النور للخدمات اللوجستية
+""",
+}
+
 COMPANY = "Northwind Industrial Group"
 
 CONTRACTS = [
@@ -406,6 +430,7 @@ def main() -> int:
     _write_pdf(output / TECHNICAL_MANUAL["file"], "Technical manual - CV-304 belt conveyor", TECHNICAL_MANUAL["body"])
 
     (output / SAFETY_POLICY_OLD["file"]).write_text(SAFETY_POLICY_OLD["body"], encoding="utf-8")
+    (output / ARABIC_LETTER["file"]).write_text(ARABIC_LETTER["body"], encoding="utf-8")
     (output / SAFETY_POLICY_NEW["file"]).write_text(SAFETY_POLICY_NEW["body"], encoding="utf-8")
     (output / "compliance-certificates-2025.csv").write_text(COMPLIANCE_CSV, encoding="utf-8")
     _write_xlsx(output / FINANCIALS["file"], FINANCIALS["sheets"])

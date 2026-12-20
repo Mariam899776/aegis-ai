@@ -26,6 +26,9 @@ from app.db.models import Chunk, Document
 from app.db.models.enums import DocumentPermissionLevel
 from app.db.repositories.documents import DocumentRepository
 from app.services.embeddings.service import EmbeddingService
+from app.services.retrieval.fusion import reciprocal_rank_fusion
+from app.services.retrieval.rerank import get_reranker
+from app.services.retrieval.sparse import SparseRetriever
 from app.services.tenancy.documents import DocumentAccessService
 from app.services.tenancy.service import Principal
 from app.services.vector import VectorStore, build_vector_store
@@ -43,6 +46,11 @@ class RetrievedChunk:
     section_path: list[str] = field(default_factory=list)
     strategy: str = ""
     is_parent: bool = False
+    dense_rank: int | None = None
+    sparse_rank: int | None = None
+    fused_score: float | None = None
+    rerank_score: float | None = None
+    dense_score: float | None = None
 
 
 @dataclass
@@ -56,6 +64,9 @@ class SearchResult:
     embedding_model: str
     duration_ms: float
     candidates: int
+    mode: str = "dense"
+    sparse_candidates: int = 0
+    reranked: bool = False
 
 
 class RetrievalService:
@@ -107,6 +118,8 @@ class RetrievalService:
             "embedding_revision": self.settings.embedding_revision,
             "embedding_dimensions": dimensions,
             "vector_store": self.settings.deployment_mode.value,
+            "mode": self.settings.retrieval_mode,
+            "rerank_model": self.settings.rerank_model,
             "top_k": self.settings.retrieval_top_k_dense,
             "min_score": self.settings.retrieval_min_score,
             "strategies": sorted(
@@ -136,6 +149,7 @@ class RetrievalService:
         top_k: int | None = None,
         document_ids: list[uuid.UUID] | None = None,
         min_score: float | None = None,
+        mode: str | None = None,
     ) -> SearchResult:
         started = time.perf_counter()
         limit = top_k or self.settings.retrieval_top_k_dense
@@ -155,16 +169,42 @@ class RetrievalService:
                 candidates=0,
             )
 
+        mode = mode or self.settings.retrieval_mode
+        if mode not in {"dense", "hybrid", "hybrid_rerank"}:
+            raise ValueError(f"Unknown retrieval mode: {mode}")
         vector = self.embedder.embed_query(query)
-        hits: list = self.vector_store.search(
+        dense_hits = self.vector_store.search(
             organization_id=principal.organization_id,
             vector=vector,
             limit=limit,
             document_ids=allowed,
         )
+        dense_scores = {hit.chunk_id: hit.score for hit in dense_hits}
+        dense_order = [hit.chunk_id for hit in dense_hits]
 
-        chunks: list[RetrievedChunk] = []
-        if hits:
+        sparse_order: list[uuid.UUID] = []
+        if mode in {"hybrid", "hybrid_rerank"}:
+            sparse_hits = SparseRetriever(self.session).search(
+                organization_id=principal.organization_id,
+                query=query,
+                limit=self.settings.retrieval_top_k_sparse,
+                document_ids=allowed,
+            )
+            sparse_order = [chunk_id for chunk_id, _, _ in sparse_hits]
+
+        if mode == "dense":
+            ordered = [
+                (chunk_id, dense_scores.get(chunk_id, 0.0), {"dense": position})
+                for position, chunk_id in enumerate(dense_order, start=1)
+            ]
+        else:
+            ordered = reciprocal_rank_fusion({"dense": dense_order, "sparse": sparse_order})[
+                : self.settings.retrieval_top_k_dense
+            ]
+
+        candidates = [chunk_id for chunk_id, _, _ in ordered]
+        rows: dict[uuid.UUID, tuple[Chunk, Document]] = {}
+        if candidates:
             rows = {
                 chunk.id: (chunk, document)
                 for chunk, document in self.session.execute(
@@ -172,37 +212,69 @@ class RetrievalService:
                     .join(Document, Document.id == Chunk.document_id)
                     .where(
                         Chunk.organization_id == principal.organization_id,
-                        Chunk.id.in_([hit.chunk_id for hit in hits]),
+                        Chunk.id.in_(candidates),
                     )
                 ).all()
             }
-            for hit in hits:
-                found = rows.get(hit.chunk_id)
-                if found is None:
-                    continue
-                chunk, document = found
-                # A second permission check on the row itself: the id filter above
-                # is the primary control, this is the belt to its braces.
-                if not self.access.can(principal, document, DocumentPermissionLevel.READ):
-                    continue
-                chunks.append(
-                    RetrievedChunk(
-                        chunk_id=chunk.id,
-                        document_id=document.id,
-                        document_title=document.title or document.filename,
-                        page_from=chunk.page_from,
-                        page_to=chunk.page_to,
-                        score=hit.score,
-                        content=chunk.content,
-                        section_path=list(chunk.section_path or []),
-                        strategy=chunk.strategy,
-                        is_parent=bool((chunk.metadata_json or {}).get("is_parent")),
-                    )
-                )
 
-        top_score = chunks[0].score if chunks else None
+        chunks: list[RetrievedChunk] = []
+        seen_hashes: set[str] = set()
+        for chunk_id, fused_score, ranks in ordered:
+            found = rows.get(chunk_id)
+            if found is None:
+                continue
+            chunk, document = found
+            # A second permission check on the row itself: the id filter above is
+            # the primary control, this is the belt to its braces.
+            if not self.access.can(principal, document, DocumentPermissionLevel.READ):
+                continue
+            # Deduplication: the same text indexed twice (a re-upload, an appendix
+            # repeated across documents) must not fill the answer with itself.
+            if chunk.content_hash in seen_hashes:
+                continue
+            seen_hashes.add(chunk.content_hash)
+            chunks.append(
+                RetrievedChunk(
+                    chunk_id=chunk.id,
+                    document_id=document.id,
+                    document_title=document.title or document.filename,
+                    page_from=chunk.page_from,
+                    page_to=chunk.page_to,
+                    score=dense_scores.get(chunk_id, 0.0),
+                    dense_score=dense_scores.get(chunk_id),
+                    content=chunk.content,
+                    section_path=list(chunk.section_path or []),
+                    strategy=chunk.strategy,
+                    is_parent=bool((chunk.metadata_json or {}).get("is_parent")),
+                    dense_rank=ranks.get("dense"),
+                    sparse_rank=ranks.get("sparse"),
+                    fused_score=fused_score if mode != "dense" else None,
+                )
+            )
+
+        reranked = False
+        if mode == "hybrid_rerank" and chunks:
+            reranker = get_reranker(self.settings.rerank_model)
+            if reranker.available:
+                scored = reranker.rerank(
+                    query,
+                    [(chunk.chunk_id, chunk.content) for chunk in chunks],
+                    top_n=min(len(chunks), self.settings.rerank_candidates),
+                )
+                position = {chunk_id: index for index, (chunk_id, _) in enumerate(scored)}
+                score_of = dict(scored)
+                kept = [item for item in chunks if item.chunk_id in position]
+                for item in kept:
+                    item.rerank_score = score_of[item.chunk_id]
+                kept.sort(key=lambda item: position[item.chunk_id])
+                chunks = kept
+                reranked = True
+
+        top_score = max(
+            (chunk.dense_score for chunk in chunks if chunk.dense_score is not None), default=None
+        )
         if not chunks:
-            reason = "no_indexed_content" if hits else "no_match"
+            reason = "no_indexed_content" if dense_order else "no_match"
         elif top_score is not None and top_score < floor:
             reason = "below_threshold"
         else:
@@ -217,5 +289,8 @@ class RetrievalService:
             strategy=self.settings.chunk_strategy,
             embedding_model=self.settings.embedding_model,
             duration_ms=round((time.perf_counter() - started) * 1000, 1),
-            candidates=len(hits),
+            candidates=len(dense_order) + len(sparse_order),
+            mode=mode,
+            sparse_candidates=len(sparse_order),
+            reranked=reranked,
         )

@@ -179,6 +179,15 @@ class Settings(BaseSettings):
     reranker_model: str = "BAAI/bge-reranker-base"
     retrieval_top_k_dense: int = 40
     retrieval_top_k_sparse: int = 40
+    #: dense | hybrid | hybrid_rerank. Hybrid fuses dense and lexical ranks with
+    #: reciprocal rank fusion; hybrid_rerank then reorders the fused candidates
+    #: with a cross-encoder. The default stays dense because that is what the
+    #: measurement supports: on the evaluation set hybrid scored lower on
+    #: recall@1 and hybrid_rerank only drew level, at twelve times the latency.
+    #: See docs/RETRIEVAL.md. Change this when a measurement justifies it.
+    retrieval_mode: str = "dense"
+    rerank_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
+    rerank_candidates: int = 20
     #: Cosine similarity below which a query is reported as unanswerable. bge-small
     #: puts unrelated text around 0.3-0.4 and a real match well above 0.55 on this
     #: corpus; the floor is set from the measured benchmark, not guessed.
@@ -189,7 +198,6 @@ class Settings(BaseSettings):
     #: merely shares a word or two does not.
     answer_min_coverage: float = 0.34
     answer_max_claims: int = 3
-    rerank_top_n: int = 12
 
     @field_validator("cors_origins", mode="before")
     @classmethod

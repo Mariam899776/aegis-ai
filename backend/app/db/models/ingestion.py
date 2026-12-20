@@ -72,6 +72,7 @@ class Chunk(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
     __table_args__ = (
         Index("ix_chunks_document_id_ordinal", "document_id", "ordinal"),
         Index("ix_chunks_content_tsv", "content_tsv", postgresql_using="gin"),
+        Index("ix_chunks_content_tsv_simple", "content_tsv_simple", postgresql_using="gin"),
     )
 
     document_id: Mapped[uuid.UUID] = mapped_column(
@@ -89,11 +90,20 @@ class Chunk(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
     page_to: Mapped[int] = mapped_column(Integer, nullable=False)
     section_path: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
     metadata_json: Mapped[dict] = mapped_column("metadata", JSONB, nullable=False, default=dict)
-    # Stored generated column: PostgreSQL keeps the lexical index in step with the
-    # text, so it cannot drift and needs no trigger.
+    #: Lowercased, Arabic-normalised copy of the content, written by the pipeline.
+    #: The lexical index is built from this rather than from ``content`` so that
+    #: Arabic spelling variants and case cannot make one word into two tokens.
+    search_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Stored generated columns: PostgreSQL keeps the lexical indexes in step with
+    # the text, so they cannot drift and need no trigger.
     content_tsv: Mapped[str | None] = mapped_column(
         TSVECTOR,
         Computed("to_tsvector('english', content)", persisted=True),
+        nullable=True,
+    )
+    content_tsv_simple: Mapped[str | None] = mapped_column(
+        TSVECTOR,
+        Computed("to_tsvector('simple', coalesce(search_text, content))", persisted=True),
         nullable=True,
     )
 

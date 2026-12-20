@@ -426,6 +426,73 @@ therefore fail for the reason they claim, rather than passing because they asser
 **Acceptance**: measured improvement over the Milestone 5 baseline on the same question set,
 recorded with the configuration used.
 
+**What was built**
+
+| Piece | Where |
+| --- | --- |
+| Lexical retrieval | `app/services/retrieval/sparse.py` - PostgreSQL full-text over two generated, GIN-indexed columns (`content_tsv` for English, `content_tsv_simple` over a normalised copy for everything else); tenant and document filters are inside the statement |
+| Rank fusion | `app/services/retrieval/fusion.py` - reciprocal rank fusion, k=60, with the per-retriever ranks kept on every result |
+| Reranking | `app/services/retrieval/rerank.py` - local cross-encoder through ONNX; if the model cannot load it says so and the fused order stands |
+| Deduplication | the same passage, indexed twice (a re-export, a repeated appendix), appears once |
+| Arabic | `app/services/retrieval/text.py` normalises tashkeel, alef forms, alef maqsura, ta marbuta and tatweel, and the same function prepares the stored text and the query; an Arabic document is in the corpus and a test searches it with diacritics it does not contain |
+| API | `mode` on `POST /retrieval/search` (`dense`, `hybrid`, `hybrid_rerank`), reported back with the ranks that produced each result |
+| Harness | `scripts/retrieval_benchmark.py`, results in `docs/RETRIEVAL.md` |
+
+**Measured, and the acceptance criterion is not met**
+
+| Mode | Recall@1 | Recall@3 | Recall@5 | MRR | Mean ms |
+| --- | --- | --- | --- | --- | --- |
+| dense | 0.929 | 1.000 | 1.000 | 0.964 | 39.2 |
+| hybrid | 0.857 | 1.000 | 1.000 | 0.929 | 20.5 |
+| hybrid_rerank | 0.929 | 1.000 | 1.000 | 0.964 | 464.0 |
+
+Hybrid retrieval scored **worse** than the Milestone 5 dense baseline on recall@1, and reranking only
+drew level at twelve times the latency. The reason is visible in the data rather than mysterious:
+fusion let a lexical match on the word "penalty" promote the audit report over the contract clause,
+and a 14-question set over ~30 chunks cannot reward the difference anyway because recall@5 is already
+1.000 everywhere. The default therefore stays `dense`. Hybrid and rerank exist, are tested, and are
+one setting away - they are not the default because they have not earned it. `docs/RETRIEVAL.md`
+carries the full explanation, including what would make the comparison meaningful.
+
+**Verified (run on 2026-12-20 against a real PostgreSQL 16)**
+
+```
+tests 172 failures 0 errors 0 skipped 0 time 59.606
+ruff: All checks passed!   mypy: Success: no issues found in 87 source files
+```
+
+**The negative proofs**
+
+With the tenant filter deleted from the lexical query, the isolation test fails:
+
+```
+E       AssertionError: assert [(UUID('74f5d...4677e'), 0.3)] == []
+tests/test_hybrid.py:215: AssertionError
+```
+
+With deduplication deleted, the duplicate test fails:
+
+```
+E       AssertionError: the same passage was returned twice
+FAILED tests/test_hybrid.py::test_deduplication_keeps_one_copy_of_the_same_passage
+```
+
+**Limits**
+
+- The acceptance criterion - measured improvement over the Milestone 5 baseline - is **not met**. The
+  feature is built and measured; the improvement is not there on this corpus, and I am not going to
+  report a number I did not measure.
+- The reranker model is fetched from Hugging Face on first use (~90 MB). It works offline afterwards,
+  but the first run needs network. `reranked: false` in a result means the model was unavailable and
+  the fused order was kept.
+- Arabic is now proven for **text**: indexing, normalisation and retrieval, with a test. Arabic **OCR**
+  is still unverified - the language pack is not installed on this machine. That verification lands
+  in Milestone 10 (hardening), where the CI image already installs `tesseract-ocr-ara`; the roadmap
+  entry there now says so instead of the risk being carried again.
+- The lexical side uses PostgreSQL's built-in tokenisers. Arabic works through normalisation plus the
+  `simple` configuration, which means no stemming: singular and plural forms of an Arabic word are
+  different tokens. A proper Arabic analyser is a later improvement, stated rather than implied.
+
 ---
 
 ## Milestone 7 - Knowledge graph RAG
@@ -493,6 +560,11 @@ stated false-positive rate on the reviewed sample.
 - Rate limits on every group; CORS locked down; upload hardening.
 - Security test suite: cross-tenant reads/writes, permission-aware retrieval and traversal, injection
   payloads in documents, JWT tampering, expired and revoked tokens, upload attacks.
+- **Arabic OCR verification, carried here from Milestone 3 and named as a deliverable rather than a
+  risk.** Milestone 6 proves Arabic text end to end (indexing, normalisation, retrieval). What is
+  still unproven is an Arabic *scan*: the language pack is absent on the development machine and
+  present in the CI image, so this milestone runs a scanned Arabic document through OCR in CI and
+  asserts the extracted text, closing the risk R11 entry instead of carrying it again.
 - `SECURITY.md` updated with evidence for each control.
 
 **Acceptance**: every control in SECURITY.md maps to a passing test or a documented operational

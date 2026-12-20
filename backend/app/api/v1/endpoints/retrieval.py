@@ -47,6 +47,7 @@ def retrieval_search(
         top_k=payload.top_k,
         document_ids=payload.document_ids,
         min_score=payload.min_score,
+        mode=payload.mode,
     )
     return RetrievalSearchOut(
         query=result.query,
@@ -57,6 +58,9 @@ def retrieval_search(
         embedding_model=result.embedding_model,
         duration_ms=result.duration_ms,
         candidates=result.candidates,
+        mode=result.mode,
+        sparse_candidates=result.sparse_candidates,
+        reranked=result.reranked,
         chunks=[
             RetrievedChunkOut(
                 chunk_id=chunk.chunk_id,
@@ -69,6 +73,10 @@ def retrieval_search(
                 section_path=chunk.section_path,
                 strategy=chunk.strategy,
                 is_parent=chunk.is_parent,
+                dense_rank=chunk.dense_rank,
+                sparse_rank=chunk.sparse_rank,
+                fused_score=chunk.fused_score,
+                rerank_score=chunk.rerank_score,
             )
             for chunk in result.chunks
         ],

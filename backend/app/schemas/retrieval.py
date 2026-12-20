@@ -16,6 +16,8 @@ class RetrievalConfigOut(BaseModel):
     embedding_revision: str | None
     embedding_dimensions: int | None
     vector_store: str
+    mode: str = "hybrid_rerank"
+    rerank_model: str = ""
     top_k: int
     min_score: float
     strategies: list[str]
@@ -26,6 +28,8 @@ class RetrievalSearchIn(BaseModel):
     top_k: int = Field(default=10, ge=1, le=50)
     document_ids: list[uuid.UUID] | None = None
     min_score: float | None = Field(default=None, ge=0.0, le=1.0)
+    #: dense | hybrid | hybrid_rerank. Omit to use the configured default.
+    mode: str | None = Field(default=None, pattern="^(dense|hybrid|hybrid_rerank)$")
 
 
 class RetrievedChunkOut(BaseModel):
@@ -39,6 +43,10 @@ class RetrievedChunkOut(BaseModel):
     section_path: list[str]
     strategy: str
     is_parent: bool
+    dense_rank: int | None = None
+    sparse_rank: int | None = None
+    fused_score: float | None = None
+    rerank_score: float | None = None
 
 
 class RetrievalSearchOut(BaseModel):
@@ -51,3 +59,6 @@ class RetrievalSearchOut(BaseModel):
     embedding_model: str
     duration_ms: float
     candidates: int
+    mode: str = "dense"
+    sparse_candidates: int = 0
+    reranked: bool = False

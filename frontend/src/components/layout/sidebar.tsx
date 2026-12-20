@@ -3,7 +3,7 @@ import { ShieldCheck } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
 import { Badge } from "@/components/ui/badge";
-import { APP_ROUTES } from "@/lib/routes";
+import { APP_ROUTES, CURRENT_MILESTONE } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/store/ui";
 
@@ -90,7 +90,7 @@ export function Sidebar() {
       {!collapsed && (
         <div className="border-t border-line px-4 py-3">
           <Badge tone="neutral" className="w-full justify-center">
-            Milestone 5 · citations
+            Milestone {CURRENT_MILESTONE.number} · {CURRENT_MILESTONE.name}
           </Badge>
         </div>
       )}
