@@ -1,25 +1,48 @@
 import { useEffect, useRef, useState } from "react";
 import { FileSearch, MessagesSquare, Send } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useRetrievalConfig } from "@/hooks/use-retrieval";
-import { apiGet, apiPost } from "@/lib/api";
-import { postStream, type StreamEvent } from "@/lib/stream";
-import type {
-  ConversationSummary,
-  Evidence,
-  StreamClaim,
-  StreamDone,
-} from "@/lib/types";
+import { apiPost } from "@/lib/api";
+
+interface AgentClaim {
+  text?: string;
+  quote?: string;
+  page?: number;
+  page_to?: number;
+  section_path?: string[];
+  valid?: boolean;
+  reason?: string | null;
+}
+
+interface AgentStep {
+  node: string;
+  decision: string;
+  duration_ms: number;
+}
+
+interface AgentRun {
+  id: string;
+  status: "answered" | "abstained" | "awaiting_approval" | "failed" | string;
+  intent: string | null;
+  retries: number;
+  latency_ms: number | null;
+  abstention_reason: string | null;
+  answer_text: string | null;
+  claims: AgentClaim[];
+  risk: { flags?: string[]; level?: string; reason?: string; requires_approval?: boolean };
+  trace: AgentStep[];
+  error: string | null;
+}
 
 interface Turn {
+  runId: string | null;
   question: string;
   answer: string;
-  status: "streaming" | "answered" | "abstained" | "error";
+  status: "running" | "answered" | "abstained" | "awaiting_approval" | "failed" | "error";
   reason: string | null;
-  claims: StreamClaim[];
+  claims: AgentClaim[];
   metrics: Record<string, unknown>;
   rejected: number;
 }
@@ -35,25 +58,40 @@ const REASONS: Record<string, string> = {
 
 export function ChatPage() {
   const config = useRetrievalConfig();
-  const [conversation, setConversation] = useState<ConversationSummary | null>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [evidence, setEvidence] = useState<Evidence | null>(null);
   const bottom = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "smooth" });
   }, [turns]);
 
-  async function ensureConversation(): Promise<string> {
-    if (conversation) return conversation.id;
-    const created = await apiPost<ConversationSummary>("/chat/conversations", {
-      title: "Questions",
-    });
-    setConversation(created);
-    return created.id;
+  function applyRun(run: AgentRun) {
+    setTurns((previous) =>
+      previous.map((item, index) =>
+        index === previous.length - 1
+          ? {
+              ...item,
+              runId: run.id,
+              answer: run.answer_text ?? "",
+              status: run.status as Turn["status"],
+              reason: run.abstention_reason,
+              claims: run.claims.filter((claim) => claim.valid !== false),
+              rejected: run.claims.filter((claim) => claim.valid === false).length,
+              metrics: {
+                intent: run.intent,
+                latency_ms: run.latency_ms,
+                retries: run.retries,
+                steps: run.trace.map((step) => step.node),
+                risk: run.risk,
+                error: run.error,
+              },
+            }
+          : item,
+      ),
+    );
   }
 
   async function ask() {
@@ -62,54 +100,25 @@ export function ChatPage() {
     setBusy(true);
     setError(null);
     setQuestion("");
-    const turn: Turn = {
-      question: text,
-      answer: "",
-      status: "streaming",
-      reason: null,
-      claims: [],
-      metrics: {},
-      rejected: 0,
-    };
-    setTurns((previous) => [...previous, turn]);
+    setTurns((previous) => [
+      ...previous,
+      {
+        runId: null,
+        question: text,
+        answer: "",
+        status: "running",
+        reason: null,
+        claims: [],
+        metrics: {},
+        rejected: 0,
+      },
+    ]);
 
     try {
-      const id = await ensureConversation();
-      await postStream(`/chat/conversations/${id}/messages`, { question: text }, (event: StreamEvent) => {
-        if (event.type === "retrieval") {
-          setTurns((previous) =>
-            previous.map((item, index) =>
-              index === previous.length - 1 ? { ...item, metrics: event } : item,
-            ),
-          );
-        }
-        if (event.type === "claim") {
-          const claim = event as unknown as StreamClaim;
-          setTurns((previous) =>
-            previous.map((item, index) =>
-              index === previous.length - 1
-                ? { ...item, claims: [...item.claims, claim] }
-                : item,
-            ),
-          );
-        }
-        if (event.type === "done") {
-          const done = event as unknown as StreamDone;
-          setTurns((previous) =>
-            previous.map((item, index) =>
-              index === previous.length - 1
-                ? {
-                    ...item,
-                    answer: done.answer,
-                    status: done.status === "answered" ? "answered" : "abstained",
-                    reason: done.abstention_reason,
-                    rejected: done.rejected,
-                  }
-                : item,
-            ),
-          );
-        }
-      });
+      // The agent, not the Milestone 5 chat path: understand, plan, retrieve, fuse, verify,
+      // assess risk, gate, generate, check quality. The page shows the run it produced.
+      const run = await apiPost<AgentRun>("/agent/runs", { question: text });
+      applyRun(run);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The answer could not be completed.");
       setTurns((previous) =>
@@ -122,12 +131,16 @@ export function ChatPage() {
     }
   }
 
-  async function openEvidence(claimId: string) {
-    setEvidence(null);
+  async function decide(approved: boolean) {
+    const runId = turns[turns.length - 1]?.runId;
+    if (!runId || busy) return;
+    setBusy(true);
     try {
-      setEvidence(await apiGet<Evidence>(`/evidence/${claimId}`));
+      applyRun(await apiPost<AgentRun>(`/agent/runs/${runId}/resume`, { approved }));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The evidence could not be loaded.");
+      setError(cause instanceof Error ? cause.message : "The decision could not be recorded.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -136,9 +149,10 @@ export function ChatPage() {
       <div>
         <h1 className="text-xl font-semibold tracking-tight">AI intelligence chat</h1>
         <p className="mt-1 text-sm text-ink-muted">
-          Answers are assembled from sentences that already exist in your documents. Every claim
-          carries the passage it came from, and the page number is checked against the document
-          before the claim is shown. When nothing supports an answer, it says so.
+          Every question runs the agent: understand, plan the queries, retrieve, fuse, verify each
+          citation against the page, assess risk, gate, generate, then check quality. Claims that
+          fail verification are withheld and counted. When the evidence does not support an
+          answer, the run abstains and says why, and when it needs your approval it stops and asks.
         </p>
       </div>
 
@@ -147,7 +161,7 @@ export function ChatPage() {
           <CardTitle>Ask the corpus</CardTitle>
           <CardDescription>
             {config.data
-              ? `${config.data.chunk_strategy} · ${config.data.embedding_model} · abstains below cosine ${config.data.min_score}`
+              ? `agent run · ${config.data.chunk_strategy} · ${config.data.embedding_model} · abstains below cosine ${config.data.min_score}`
               : "Loading index configuration…"}
           </CardDescription>
         </CardHeader>
@@ -185,14 +199,34 @@ export function ChatPage() {
               {turns.map((turn, index) => (
                 <li key={`${turn.question}-${index}`} className="space-y-2">
                   <p className="text-sm font-medium">{turn.question}</p>
-                  {turn.status === "streaming" ? (
-                    <p className="text-xs text-ink-muted">Retrieving and checking citations…</p>
+                  {turn.status === "running" ? (
+                    <p className="text-xs text-ink-muted">
+                      Running the agent: retrieve, fuse, verify, assess risk, generate, check.
+                    </p>
+                  ) : turn.status === "awaiting_approval" ? (
+                    <div className="rounded-lg border border-signal-warn/30 bg-signal-warn/5 px-3 py-2 text-xs text-signal-warn">
+                      <p>
+                        Paused for your approval:{" "}
+                        {String((turn.metrics.risk as { reason?: string })?.reason ?? "the run asked to stop")}
+                      </p>
+                      <div className="mt-2 flex gap-2">
+                        <Button variant="ghost" disabled={busy} onClick={() => void decide(true)}>
+                          Approve and continue
+                        </Button>
+                        <Button variant="ghost" disabled={busy} onClick={() => void decide(false)}>
+                          Stop the run
+                        </Button>
+                      </div>
+                    </div>
                   ) : turn.status === "abstained" ? (
                     <p className="rounded-lg border border-signal-warn/30 bg-signal-warn/5 px-3 py-2 text-xs text-signal-warn">
                       Abstained: {REASONS[turn.reason ?? ""] ?? turn.reason ?? "no evidence"}
                     </p>
-                  ) : turn.status === "error" ? (
-                    <p className="text-xs text-signal-risk">The answer failed. See the message above.</p>
+                  ) : turn.status === "error" || turn.status === "failed" ? (
+                    <p className="text-xs text-signal-risk">
+                      The run failed
+                      {turn.metrics.error ? `: ${String(turn.metrics.error)}` : ". See the message above."}
+                    </p>
                   ) : (
                     <p className="rounded-lg border border-line bg-abyss-800/40 px-3 py-2 text-sm leading-relaxed">
                       {turn.answer}
@@ -201,23 +235,23 @@ export function ChatPage() {
 
                   {turn.claims.length > 0 ? (
                     <div className="space-y-1.5">
-                      {turn.claims.map((claim) => (
-                        <button
-                          key={claim.claim_id}
-                          type="button"
-                          onClick={() => void openEvidence(claim.claim_id)}
-                          className="flex w-full items-start gap-2 rounded-md border border-line px-3 py-2 text-left text-[11px] text-ink-muted hover:border-cyan-accent/40 hover:text-ink"
+                      {turn.claims.map((claim, claimIndex) => (
+                        <div
+                          key={`${turn.question}-claim-${claimIndex}`}
+                          className="flex w-full items-start gap-2 rounded-md border border-line px-3 py-2 text-[11px] text-ink-muted"
                         >
                           <FileSearch className="mt-0.5 size-3.5 shrink-0 text-cyan-accent" aria-hidden="true" />
                           <span className="min-w-0">
                             <span className="block font-medium text-ink">
                               page {claim.page}
-                              {claim.page_to !== claim.page ? `–${claim.page_to}` : ""} ·{" "}
-                              {claim.section_path.join(" › ") || "no section"}
+                              {claim.page_to !== undefined && claim.page_to !== claim.page
+                                ? `–${claim.page_to}`
+                                : ""}{" "}
+                              · {(claim.section_path ?? []).join(" › ") || "no section"}
                             </span>
-                            <span className="mt-0.5 block truncate">{claim.quote}</span>
+                            <span className="mt-0.5 block">{claim.quote ?? claim.text}</span>
                           </span>
-                        </button>
+                        </div>
                       ))}
                       {turn.rejected > 0 ? (
                         <p className="text-[11px] text-signal-warn">
@@ -228,14 +262,16 @@ export function ChatPage() {
                     </div>
                   ) : null}
 
-                  {turn.status !== "streaming" && turn.metrics && "candidates" in turn.metrics ? (
+                  {turn.status !== "running" && Array.isArray(turn.metrics.steps) ? (
                     <p className="text-[11px] text-ink-faint">
-                      {String(turn.metrics.candidates)} candidate passage
-                      {turn.metrics.candidates === 1 ? "" : "s"} · best cosine{" "}
-                      {typeof turn.metrics.top_score === "number"
-                        ? turn.metrics.top_score.toFixed(3)
-                        : "n/a"}{" "}
-                      · {String(turn.metrics.duration_ms ?? "?")} ms retrieval
+                      agent · {String(turn.metrics.intent ?? "unknown intent")} ·{" "}
+                      {(turn.metrics.steps as string[]).length} steps ·{" "}
+                      {String(turn.metrics.retries ?? 0)} rewrite
+                      {turn.metrics.retries === 1 ? "" : "s"} ·{" "}
+                      {typeof turn.metrics.latency_ms === "number"
+                        ? `${Math.round(turn.metrics.latency_ms)} ms`
+                        : "no latency"}{" "}
+                      · risk {(turn.metrics.risk as { level?: string })?.level ?? "n/a"}
                     </p>
                   ) : null}
                 </li>
@@ -246,41 +282,6 @@ export function ChatPage() {
         </CardContent>
       </Card>
 
-      {evidence ? (
-        <Card>
-          <CardHeader>
-            <div className="flex flex-wrap items-center gap-2">
-              <CardTitle>{evidence.document_title}</CardTitle>
-              <Badge tone="neutral">
-                {evidence.page === evidence.page_to
-                  ? `page ${evidence.page}`
-                  : `pages ${evidence.page}–${evidence.page_to}`}
-              </Badge>
-              <Badge tone={evidence.validated ? "ok" : "risk"}>
-                {evidence.validated ? "validated" : `rejected: ${evidence.invalid_reason}`}
-              </Badge>
-            </div>
-            <CardDescription>
-              The passage in its page. Everything outside the quote is there so you can see it in
-              context rather than on its own.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {evidence.start < 0 ? (
-              <p className="text-xs text-signal-warn">
-                The quote was not found verbatim on this page, so there is nothing to highlight.
-              </p>
-            ) : null}
-            <p className="whitespace-pre-wrap text-xs leading-relaxed text-ink-muted">
-              {evidence.page_text.slice(0, Math.max(0, evidence.start))}
-              <mark className="rounded bg-cyan-accent/20 px-0.5 text-ink">
-                {evidence.page_text.slice(evidence.start, evidence.end)}
-              </mark>
-              {evidence.page_text.slice(Math.max(0, evidence.end))}
-            </p>
-          </CardContent>
-        </Card>
-      ) : null}
     </div>
   );
 }
