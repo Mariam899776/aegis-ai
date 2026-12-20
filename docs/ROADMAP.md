@@ -343,6 +343,65 @@ work in Milestone 11, and the harness is in place for it.
 
 **Acceptance**: zero citations that do not resolve to a retrieved chunk, enforced by test.
 
+**What was built**
+
+| Piece | Where |
+| --- | --- |
+| Composer | `app/services/answering/composer.py` - extractive: it selects sentences that already exist in the retrieved chunks, so the answer text and the quote are the same string |
+| Citation validator | `app/services/answering/validator.py` - five checks against stored data: chunk was retrieved, document matches, quote is verbatim in the chunk, page is inside the chunk's range, quote is verbatim on that page |
+| Answer service | `app/services/answering/service.py` - retrieve, compose, validate, persist, or abstain, with the reason recorded |
+| Tables | `conversations`, `messages`, `claims`; a claim stores its quote, page, validation result and rejection reason |
+| API | `POST/GET /api/v1/chat/conversations`, `POST /api/v1/chat/conversations/{id}/messages` (server-sent events), `GET /api/v1/evidence/{claim_id}` |
+| Frontend | chat page that streams claims as they validate and opens any citation in its page; evidence viewer listing every citation from the latest conversation, rejected ones included |
+
+**No API key is required, by design.** The default composer is extractive, so generation needs no
+card, no network and no secret in a public repository. A generative model can be added behind the
+`Composer` interface later; the validator, not the model, decides whether a citation stands.
+
+**Verified (run on 2026-12-20 against a real PostgreSQL 16)**
+
+```
+tests 161 failures 0 errors 0 skipped 0 time 56.027
+ruff: All checks passed!   mypy: Success: no issues found in 83 source files
+```
+
+**The check that matters, proven by removing it**
+
+With the page check deleted from the validator, the wrong-page test fails:
+
+```
+E       AssertionError: assert True is False
+FAILED tests/test_citations.py::test_a_quote_pointing_at_the_wrong_page_is_rejected
+```
+
+With the quote-versus-chunk check deleted, the fabrication tests fail:
+
+```
+E       AssertionError: assert 'quote_not_on_page' == 'quote_not_in_chunk'
+FAILED tests/test_citations.py::test_a_quote_that_is_not_in_the_chunk_is_rejected
+FAILED tests/test_citations.py::test_changing_a_digit_is_a_fabrication_not_a_reflow
+```
+
+Both files were restored afterwards (checksum verified), and the suite is green again. The tests
+therefore fail for the reason they claim, rather than passing because they assert nothing.
+
+**Limits, stated rather than implied**
+
+- The answer is an extractive quotation, so it reads like selected passages rather than prose. That
+  is a real trade: it cannot hallucinate a fact, and it cannot synthesise across documents either.
+  Multi-document synthesis is what the generator interface is for, and it is not configured here.
+- Abstention thresholds (`retrieval_min_score` 0.45, `answer_min_coverage` 0.34) were set from this
+  corpus. They are honest for it and unvalidated beyond it; a 200-question set is what would
+  justify them, and that is Milestone 11.
+- A claim quotes one sentence. A question whose answer is spread over two sentences gets one of
+  them, and the second only if it clears the same coverage bar.
+- Streaming is honest but not token-level: the events are the retrieval summary, each validated
+  claim, and the final message. Nothing is emitted on a timer to look like progress.
+- No conversation history page yet (Milestone 10 territory), and no follow-up question rewriting, so
+  a pronoun in a second question is not resolved against the first.
+- Arabic documents are not exercised end to end here; the OCR path is still the named risk from
+  Milestone 3.
+
 ---
 
 ## Milestone 6 - Hybrid retrieval and reranking

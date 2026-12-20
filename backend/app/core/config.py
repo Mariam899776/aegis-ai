@@ -183,6 +183,12 @@ class Settings(BaseSettings):
     #: puts unrelated text around 0.3-0.4 and a real match well above 0.55 on this
     #: corpus; the floor is set from the measured benchmark, not guessed.
     retrieval_min_score: float = 0.45
+    #: Share of a question's content words a sentence must contain before it can be
+    #: quoted as an answer. Measured on the synthetic corpus: a sentence that
+    #: answers the question usually covers most of its terms, and a sentence that
+    #: merely shares a word or two does not.
+    answer_min_coverage: float = 0.34
+    answer_max_claims: int = 3
     rerank_top_n: int = 12
 
     @field_validator("cors_origins", mode="before")

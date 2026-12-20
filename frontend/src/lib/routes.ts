@@ -84,7 +84,7 @@ export const APP_ROUTES: AppRoute[] = [
     label: "AI Intelligence Chat",
     icon: MessagesSquare,
     group: "Intelligence",
-    milestone: 8,
+    milestone: null,
     description: "Streaming answers with inline, expandable evidence.",
   },
   {
@@ -92,7 +92,7 @@ export const APP_ROUTES: AppRoute[] = [
     label: "Evidence Viewer",
     icon: FileSearch,
     group: "Intelligence",
-    milestone: 5,
+    milestone: null,
     description: "The exact passage behind every cited claim.",
   },
   {

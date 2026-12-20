@@ -188,3 +188,76 @@ export interface RetrievalResult {
   duration_ms: number;
   candidates: number;
 }
+
+export interface ChatClaim {
+  id: string;
+  ordinal: number;
+  text: string;
+  quote: string;
+  document_id: string;
+  chunk_id: string;
+  page: number;
+  page_to: number;
+  section_path: string[];
+  score: number;
+  validated: boolean;
+  invalid_reason: string | null;
+}
+
+export interface ChatMessage {
+  id: string;
+  role: string;
+  content: string;
+  status: string;
+  abstention_reason: string | null;
+  retrieval: Record<string, unknown>;
+  created_at: string;
+  claims: ChatClaim[];
+}
+
+export interface ConversationSummary {
+  id: string;
+  title: string;
+  created_at: string;
+  message_count: number;
+}
+
+export interface ConversationDetail extends ConversationSummary {
+  messages: ChatMessage[];
+}
+
+export interface Evidence {
+  claim_id: string;
+  document_id: string;
+  document_title: string;
+  page: number;
+  page_to: number;
+  section_path: string[];
+  quote: string;
+  start: number;
+  end: number;
+  page_text: string;
+  chunk_text: string;
+  validated: boolean;
+  invalid_reason: string | null;
+}
+
+export interface StreamClaim {
+  claim_id: string;
+  text: string;
+  quote: string;
+  document_id: string;
+  chunk_id: string;
+  page: number;
+  page_to: number;
+  section_path: string[];
+}
+
+export interface StreamDone {
+  message_id: string;
+  status: string;
+  abstention_reason: string | null;
+  answer: string;
+  citations: number;
+  rejected: number;
+}

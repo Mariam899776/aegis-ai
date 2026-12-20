@@ -290,6 +290,55 @@ Abstention is a normal outcome, not an error:
 
 ---
 
+## Chat and citations - live (Milestone 5)
+
+All routes require `documents:read`. A conversation belongs to the user who created it; a colleague
+in the same organization gets 404, not 403, so the existence of someone else's conversation is not
+disclosed.
+
+### `POST /api/v1/chat/conversations`
+
+```json
+{"title": "Penalties"}
+```
+
+### `POST /api/v1/chat/conversations/{id}/messages`
+
+Server-sent events, `text/event-stream`:
+
+```
+event: started
+data: {"type": "started", "conversation_id": "…"}
+
+event: retrieval
+data: {"type": "retrieval", "candidates": 1, "top_score": 0.6544, "strategy": "structure_aware", "duration_ms": 30.7}
+
+event: claim
+data: {"type": "claim", "claim_id": "…", "text": "The penalty for late delivery is 2% of the monthly contract value for each full week of delay, capped at 15%.", "quote": "…", "document_id": "…", "chunk_id": "…", "page": 1, "page_to": 1, "section_path": ["4.2 Delivery penalties"]}
+
+event: done
+data: {"type": "done", "message_id": "…", "status": "answered", "abstention_reason": null, "answer": "…", "citations": 1, "rejected": 0, "metrics": {…}}
+```
+
+Only validated claims are streamed as citations. `rejected` counts proposed claims that failed
+validation, and `status` is `answered` or `abstained` with one of `no_documents_readable`,
+`no_indexed_content`, `no_match`, `below_threshold`, `insufficient_support`, `unsupported_claims`.
+
+### `GET /api/v1/evidence/{claim_id}`
+
+```json
+{
+  "claim_id": "…", "document_id": "…", "document_title": "Contract NW-C-2025-014",
+  "page": 1, "page_to": 1, "section_path": ["4.2 Delivery penalties"],
+  "quote": "The penalty for late delivery is 2% of the monthly contract value",
+  "start": 421, "end": 487, "page_text": "…", "chunk_text": "…",
+  "validated": true, "invalid_reason": null
+}
+```
+
+`start` and `end` are offsets into `page_text`; `-1` means the quote is not on that page verbatim,
+which can only happen for a stored claim whose document changed after the answer.
+
 ## Knowledge graph - Milestone 7
 
 | Method | Path | Purpose |

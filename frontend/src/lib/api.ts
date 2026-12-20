@@ -108,4 +108,9 @@ export const apiPut = <T>(path: string, body: unknown) =>
   apiRequest<T>(path, { method: "PUT", body });
 export const apiDelete = <T>(path: string) => apiRequest<T>(path, { method: "DELETE" });
 
+/** The current access token, for callers that build their own request (SSE). */
+export function accessToken(): string | null {
+  return hooks?.getAccessToken() ?? null;
+}
+
 export { API_BASE };

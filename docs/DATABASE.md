@@ -152,6 +152,18 @@ Parent chunks are stored in `chunks` with `metadata->>'is_parent' = 'true'` and 
 embedded: they exist to widen a retrieved child's context, and embedding them would double the
 vector count for no retrieval gain.
 
+### Conversations, messages and claims (Milestone 5)
+
+| Table | Notes |
+| --- | --- |
+| `conversations` | tenant, owning user, title; a conversation is private to its user |
+| `messages` | role (`user`/`assistant`), content, status (`asked`/`answered`/`abstained`), `abstention_reason`, and a JSONB `retrieval` block with the scores and timings of the search that produced it |
+| `claims` | one row per proposed citation: the claim text, the verbatim `quote`, `chunk_id`, `document_id`, `page` and `page_to`, the chunk score, `validated`, and `invalid_reason` when it was rejected |
+
+Rejected claims are stored rather than dropped, so a later reader can see what the system refused to
+cite and why. Both `chunk_id` and `document_id` cascade: deleting a document removes the claims that
+depended on it, which is why an old answer can lose a citation but never keep a dangling one.
+
 ### Knowledge graph (Milestone 7)
 
 **entities** - relational mirror and demo-mode store of graph nodes.

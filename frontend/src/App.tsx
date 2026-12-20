@@ -4,9 +4,11 @@ import { Route, Routes } from "react-router-dom";
 import { AppShell } from "@/components/layout/app-shell";
 import { RequireAuth } from "@/components/require-auth";
 import { AuditPage } from "@/pages/audit";
+import { ChatPage } from "@/pages/chat";
 import { DashboardPage } from "@/pages/dashboard";
 import { DocumentDetailPage } from "@/pages/document-detail";
 import { DocumentsPage } from "@/pages/documents";
+import { EvidencePage } from "@/pages/evidence";
 import { ProcessingPage } from "@/pages/processing";
 import { RetrievalPage } from "@/pages/retrieval";
 import { UploadPage } from "@/pages/upload";
@@ -36,6 +38,8 @@ const IMPLEMENTED: Record<string, React.ReactElement> = {
   "/documents/upload": <UploadPage />,
   "/processing": <ProcessingPage />,
   "/retrieval": <RetrievalPage />,
+  "/chat": <ChatPage />,
+  "/evidence": <EvidencePage />,
 };
 
 export function App() {

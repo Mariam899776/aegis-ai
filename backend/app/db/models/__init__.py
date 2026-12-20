@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from app.db.base import Base
 from app.db.models.audit import AuditLog
+from app.db.models.conversation import Claim, Conversation, Message
 from app.db.models.document import Document, DocumentPermission
 from app.db.models.embedding import ChunkEmbedding
 from app.db.models.enums import (
@@ -33,6 +34,9 @@ __all__ = [
     "AuditOutcome",
     "Base",
     "Chunk",
+    "Claim",
+    "Conversation",
+    "Message",
     "ChunkEmbedding",
     "Document",
     "DocumentPage",
