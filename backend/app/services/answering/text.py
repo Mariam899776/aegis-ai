@@ -30,10 +30,17 @@ def normalise(text: str) -> str:
 
 
 def sentences(text: str) -> list[str]:
-    """Split into sentences, keeping the full stops that end them."""
+    """Split into sentences, keeping the full stops that end them.
+
+    A single newline is a line break inside a paragraph, not the end of a
+    sentence: PDF extraction wraps at the page width, and splitting there produced
+    quotes that stopped mid-sentence ("...contract value for"). Paragraph breaks
+    (a blank line) do end a sentence group, because the text is no longer one
+    continuous statement.
+    """
     parts: list[str] = []
-    for block in text.split("\n"):
-        block = block.strip()
+    for paragraph in re.split(r"\n\s*\n", text):
+        block = " ".join(line.strip() for line in paragraph.splitlines() if line.strip())
         if not block:
             continue
         for piece in _SENTENCE_END.split(block):

@@ -206,3 +206,19 @@ def test_changing_a_digit_is_a_fabrication_not_a_reflow(db: Session, fixture_row
     )[0]
     assert outcome.valid is False
     assert outcome.reason == "quote_not_in_chunk"
+
+
+def test_a_wrapped_line_does_not_truncate_the_quoted_sentence(db: Session, fixture_rows) -> None:
+    """A PDF wraps at the page width; the quote must still be the whole sentence."""
+    from app.services.answering.text import sentences
+
+    wrapped = (
+        "The penalty for late delivery is 2% of the monthly contract value for\n"
+        "each full week of delay, capped at 15%."
+    )
+    parts = sentences(wrapped)
+    assert parts == [
+        "The penalty for late delivery is 2% of the monthly contract value for each full week of "
+        "delay, capped at 15%."
+    ]
+    assert not parts[0].endswith(" for")
