@@ -30,8 +30,11 @@ updated, and `docker compose up` still works.
 **Verified (run on 2026-12-20)**
 
 ```
-$ cd backend && .venv/bin/python -m pytest -q
-22 passed in 0.23s
+$ cd backend && .venv/bin/python -m pytest
+24 passed, 1 skipped in 0.17s
+
+$ .venv/bin/mypy app
+Success: no issues found in 22 source files
 
 $ .venv/bin/ruff check app tests
 All checks passed!
@@ -42,6 +45,9 @@ tsc -b && vite build
 dist/assets/index-*.js   503.08 kB │ gzip: 162.75 kB
 ✓ built in 774ms
 ```
+
+The one skipped test is the readiness check against a real PostgreSQL server; it runs in CI where
+the service container exists, and is skipped locally when no database is configured.
 
 What the tests cover: liveness without dependencies; readiness returning 503 with a per-dependency
 breakdown when PostgreSQL is unreachable; disabled backends reported as disabled, never as healthy;

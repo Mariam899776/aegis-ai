@@ -58,6 +58,7 @@ jobs:
         env:
           AEGIS_ENVIRONMENT: test
           AEGIS_DB_URL: postgresql+psycopg://aegis:aegis@localhost:5432/aegis
+          AEGIS_TEST_DB_URL: postgresql+psycopg://aegis:aegis@localhost:5432/aegis
           AEGIS_SECURITY_JWT_SECRET: ci-only-secret-not-used-in-production
         run: pytest -q
 

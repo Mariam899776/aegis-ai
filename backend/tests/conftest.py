@@ -13,6 +13,7 @@ from collections.abc import Iterator
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api.v1.endpoints import health as health_endpoint
 from app.core.config import DeploymentMode, Environment, Settings, reset_settings_cache
 from app.main import create_app
 
@@ -56,3 +57,20 @@ def demo_client() -> Iterator[TestClient]:
     app = create_app(make_settings(deployment_mode=DeploymentMode.DEMO))
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def db_unreachable(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Make the readiness probe report PostgreSQL as down.
+
+    Patched rather than relying on the absence of a database, so the test means
+    the same thing on a laptop and in CI where PostgreSQL is running.
+    """
+    monkeypatch.setattr(
+        health_endpoint, "check_database", lambda settings=None: (False, "OperationalError")
+    )
+
+
+@pytest.fixture
+def db_reachable(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(health_endpoint, "check_database", lambda settings=None: (True, None))

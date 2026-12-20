@@ -198,7 +198,7 @@ off instead of hiding it. Nothing in demo mode requires a paid account, a card o
 ## Tests
 
 ```bash
-cd backend && .venv/bin/pytest -q          # 22 tests, Milestone 1
+cd backend && .venv/bin/pytest -q          # 24 tests + 1 integration test, Milestone 1
 cd frontend && npm run build               # type-check + production build
 ```
 
