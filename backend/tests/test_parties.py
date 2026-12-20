@@ -28,7 +28,9 @@ def test_an_arabic_letter_names_its_sender_not_its_recipient() -> None:
 
 def test_an_english_letter_reads_from_and_to() -> None:
     direction = read_direction(
-        "Northwind Industrial Group\nLetter from Horizon Packaging\nTo: Northwind Industrial Group\n"
+        "Northwind Industrial Group\n"
+        "Letter from Horizon Packaging\n"
+        "To: Northwind Industrial Group\n"
     )
     assert direction.sender is not None and direction.sender.name == "Horizon Packaging"
     assert direction.recipient is not None

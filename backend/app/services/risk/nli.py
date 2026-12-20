@@ -67,6 +67,45 @@ NEGATIONS = (
     "دون ",
 )
 
+#: Opposite positions on the same attribute. A closed table rather than a model, because a
+#: status pair is a fact about the vocabulary, not a judgement: a finding is closed or it is
+#: open, a delivery is on time or it is late. Without this the lexical judge abstains on the
+#: commonest prose contradiction there is, and the shipped default never fires.
+ANTONYMS: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
+    (("closed", "resolved", "remediated"), ("open", "unresolved", "outstanding")),
+    (("on time", "met"), ("late", "delayed", "missed")),
+    (("paid", "settled"), ("unpaid", "overdue")),
+    (("reported", "notified"), ("not reported", "unreported")),
+    (
+        ("\u0645\u063a\u0644\u0642", "\u0645\u063a\u0644\u0642\u0629"),
+        ("\u0645\u0641\u062a\u0648\u062d", "\u0645\u0641\u062a\u0648\u062d\u0629"),
+    ),
+    (
+        ("\u0641\u064a \u0627\u0644\u0645\u0648\u0639\u062f",),
+        ("\u0645\u062a\u0623\u062e\u0631", "\u0645\u062a\u0623\u062e\u0631\u0629"),
+    ),
+)
+ANTONYM_PATTERNS = tuple(
+    (
+        tuple(re.compile(rf"\b{re.escape(word)}\b") for word in side_a),
+        tuple(re.compile(rf"\b{re.escape(word)}\b") for word in side_b),
+    )
+    for side_a, side_b in ANTONYMS
+)
+
+
+def _opposite_positions(premise: str, hypothesis: str) -> bool:
+    """Whether the two sentences take opposite sides of one antonym pair."""
+    for side_a, side_b in ANTONYM_PATTERNS:
+        premise_a = any(pattern.search(premise) for pattern in side_a)
+        hypothesis_b = any(pattern.search(hypothesis) for pattern in side_b)
+        premise_b = any(pattern.search(premise) for pattern in side_b)
+        hypothesis_a = any(pattern.search(hypothesis) for pattern in side_a)
+        if (premise_a and hypothesis_b) or (premise_b and hypothesis_a):
+            return True
+    return False
+
+
 ARABIC_DIGITS = str.maketrans(
     "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669", "0123456789"
 )
@@ -140,8 +179,15 @@ class LexicalJudge:
                 return Judgement(
                     "contradict", 0.76, False, "one sentence is negated and the other is not"
                 )
+        if _opposite_positions(premise_lower, hypothesis_lower):
+            return Judgement(
+                "contradict", 0.8, False, "the two sentences take opposite sides of one status"
+            )
         return Judgement(
-            None, 0.0, True, "no number, date or polarity disagreement the lexical judge can see"
+            None,
+            0.0,
+            True,
+            "no number, date, polarity or status disagreement the lexical judge can see",
         )
 
 

@@ -63,7 +63,7 @@ sample.
 | Judge | Accuracy | Contradict precision | Contradict recall |
 | --- | --- | --- | --- |
 | Majority class (always "agree") | 0.333 | 0.00 | 0.00 |
-| Lexical (no model) | 0.533 | 0.75 | 0.75 |
+| Lexical (no model, what ships by default) | 0.550 | 0.762 | 0.80 |
 | mDeBERTa-v3-base-mnli-xnli | **0.933** | **0.95** | **0.95** |
 
 Per class, model, test half:
@@ -88,7 +88,15 @@ through on the test half. A threshold of zero on a judge that is not calibrated 
 languages is not a threshold. The Arabic numbers above are the same predictions under 0.70.
 
 The margin over both baselines on the contradiction class is the reason the model route was
-taken: +0.20 precision over the lexical judge and +0.95 over the majority class.
+taken: +0.19 precision over the lexical judge and +0.95 over the majority class.
+
+The lexical judge gained a closed table of status antonyms since the first measurement -
+closed against open, on time against late, paid against unpaid, reported against not reported
+- because without it the shipped default abstained on the commonest prose contradiction there
+is. That took it from 0.533 to 0.550 accuracy and from 0.75 to 0.80 recall on contradictions,
+and it also made it flag more unrelated pairs as contradictions, which is why its unrelated
+precision is 0.436. The table is a vocabulary fact, not a judgement, and the cost is visible
+in that column.
 
 ## The four errors on the test half
 
@@ -118,7 +126,14 @@ Ships:
   degrading to the lexical judge.
 * The labelled set, the harness and `results.json`, so the numbers can be re-derived.
 
-Wired in, over a bounded candidate set:
+Wired in, over a bounded candidate set, and it fires:
+
+* Two corpus documents written to exercise the path - one supplier report saying deliveries
+  arrived late, one supplier letter saying they arrived on time - produce a
+  `contradictory_prose` risk against Horizon Packaging, citing both sentences. **Those two
+  documents were written by me to make the feature fire.** They are evidence that the path
+  works end to end; they are not evidence that real documents produce prose contradictions,
+  and nothing in this repository should be read as claiming the second.
 
 * The register pairs prose claims across documents on the same (subject, prose attribute),
   at most six pairs per group, and judges each pair. A contradicted pair becomes a

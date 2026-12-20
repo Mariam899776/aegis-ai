@@ -48,7 +48,7 @@ def test_a_scanned_arabic_page_is_read_as_arabic() -> None:
 
     page = pymupdf.open(SCANNED)[0]
     text = recognise(page, languages="ara+eng")
-    assert any("\u0600" <= character <= "\u06FF" for character in text), text[:200]
+    assert any("\u0600" <= character <= "\u06ff" for character in text), text[:200]
     found = [
         token
         for token in ("شاحنة", "الغرامة", "غرامات", "التسليم", "النور", "العقد")
@@ -75,14 +75,14 @@ def test_a_scanned_arabic_document_becomes_readable_to_the_register(
     # The scan becomes stored Arabic text, which is the claim this test makes.
     from app.db.models import Chunk, Document
 
-    document = db.execute(
-        select(Document).where(Document.filename == SCANNED.name)
-    ).scalars().first()
+    document = (
+        db.execute(select(Document).where(Document.filename == SCANNED.name)).scalars().first()
+    )
     assert document is not None
     chunks = list(db.execute(select(Chunk).where(Chunk.document_id == document.id)).scalars())
     assert chunks
     stored = "\n".join(chunk.content for chunk in chunks)
-    assert any("\u0600" <= character <= "\u06FF" for character in stored), stored[:200]
+    assert any("\u0600" <= character <= "\u06ff" for character in stored), stored[:200]
     assert "شاحنة" in stored
 
     built = api.post("/api/v1/risks/register", headers=owner["headers"])

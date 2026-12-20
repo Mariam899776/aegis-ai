@@ -825,3 +825,41 @@ def test_another_tenant_sees_no_risks(api: TestClient, register_org, db: Session
 
     assert api.get("/api/v1/risks", headers=second["headers"]).json() == []
     assert api.get(f"/api/v1/risks/{risk['id']}", headers=second["headers"]).status_code == 404
+
+
+@pytest.mark.integration
+@requires_db
+def test_the_prose_judge_fires_on_two_documents_that_disagree_about_delivery(
+    api: TestClient, register_org, db: Session
+) -> None:
+    """The path end to end, on documents written to exercise it.
+
+    These two corpus files were written for this test: one supplier report saying deliveries
+    arrived late, one supplier letter saying they arrived on time. They are not evidence that
+    real documents produce prose contradictions; they are evidence that the path fires when
+    two documents do.
+    """
+    owner = register_org()
+    for name in (
+        "supplier-report-horizon-status-q4-2025.txt",
+        "supplier-response-horizon-q4-2025.txt",
+    ):
+        with (CORPUS / name).open("rb") as handle:
+            uploaded = api.post(
+                "/api/v1/documents",
+                headers=owner["headers"],
+                files={"file": (name, handle, "text/plain")},
+                data={"document_type": "supplier_report"},
+            )
+        assert uploaded.status_code == 201, uploaded.text
+
+    built = api.post("/api/v1/risks/register", headers=owner["headers"])
+    assert built.status_code == 200, built.text
+    listed = api.get("/api/v1/risks", headers=owner["headers"]).json()
+    prose = [item for item in listed if item["code"] == "contradictory_prose"]
+    assert len(prose) == 1, listed
+    assert "Horizon Packaging" in prose[0]["title"]
+    assert len(prose[0]["evidence"]) >= 1, prose
+    quotes = " ".join(entry["quote"] for entry in prose[0]["evidence"])
+    assert "late" in quotes and "on time" in quotes
+    assert prose[0]["nature"] == "risk"
