@@ -24,8 +24,8 @@ import time
 import httpx
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-CORPUS = ROOT / "sample_data" / "corpus"
-QUESTIONS = ROOT / "sample_data" / "eval" / "questions.json"
+CORPUS_DIRS = [ROOT / "sample_data" / "corpus", ROOT / "sample_data" / "corpus-eval"]
+QUESTIONS = ROOT / "sample_data" / "eval" / "questions-eval.json"
 MODES = ["dense", "hybrid", "hybrid_rerank"]
 
 
@@ -185,6 +185,8 @@ def main() -> int:
     args = parser.parse_args()
 
     questions = json.loads(QUESTIONS.read_text())["questions"]
+    answerable = [item for item in questions if item.get("answer_contains")]
+    questions = answerable  # an unanswerable question has no passage to retrieve
     if args.in_process:
         import tempfile
 
@@ -216,7 +218,8 @@ def run_benchmark(client, questions, args, *, prefix: str, headers: dict | None 
 
     print("uploading corpus")
     ids = []
-    for path in sorted(CORPUS.iterdir()):
+    files = [path for directory in CORPUS_DIRS if directory.exists() for path in sorted(directory.iterdir())]
+    for path in files:
         with path.open("rb") as handle:
             response = client.post(
                 f"{prefix}/documents",

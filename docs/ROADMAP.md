@@ -567,8 +567,15 @@ test_the_database_refuses_an_edge_without_a_chunk
 - The acceptance test - a multi-hop question that vector-only retrieval cannot answer, answered from
   a path - is not written, because the path it needs (three hops across supplier, incident and audit)
   is thin in a 15-document corpus.
-- The corpus expansion listed above is not started. It is the prerequisite for the acceptance test
-  and for any measurement that discriminates, and it is the next thing in this milestone.
+- The corpus expansion is **generated and committed, but not yet measured**. `scripts/generate_eval_corpus.py`
+  adds 24 documents (8 contracts, 10 incident reports, 6 supplier reports) and 71 questions in five
+  classes - identifier, exact phrase, number, paraphrase and unanswerable - and it verifies every
+  expected answer against the document it points at before writing the question file, so a mistake in
+  the question set cannot become a measurement. The corpus is 39 documents in total, not the 60 the
+  target names: eight more supplier contracts and a second quarter of reports are the next increment.
+  The re-measurement did not finish in this run - the benchmark hung uploading 39 documents through
+  the in-process client after five minutes and was stopped rather than left running - so the numbers
+  in `docs/RETRIEVAL.md` are still the 15-document ones and the file says so.
 
 ---
 

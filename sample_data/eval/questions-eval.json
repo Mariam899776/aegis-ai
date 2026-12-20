@@ -1,0 +1,503 @@
+{
+  "description": "Evaluation set for the wider corpus. Every answer_contains was verified against the generated document before this file was written. class is identifier, exact_phrase, number, paraphrase or unanswerable.",
+  "top_k": 5,
+  "questions": [
+    {
+      "id": "c1a",
+      "question": "What is the penalty rate for late delivery in the Al-Noor Logistics contract?",
+      "document": "contract-al-noor-2025.pdf",
+      "answer_contains": "The penalty for late delivery is 3% of the monthly contract value",
+      "class": "exact_phrase"
+    },
+    {
+      "id": "c1b",
+      "question": "What is the total value of contract NW-C-2025-001?",
+      "document": "contract-al-noor-2025.pdf",
+      "answer_contains": "EGP 1,630,000",
+      "class": "identifier"
+    },
+    {
+      "id": "c1c",
+      "question": "How much notice does Al-Noor Logistics have to give to terminate?",
+      "document": "contract-al-noor-2025.pdf",
+      "answer_contains": "40 days written notice",
+      "class": "number"
+    },
+    {
+      "id": "c2a",
+      "question": "What is the penalty rate for late delivery in the Horizon Packaging contract?",
+      "document": "contract-horizon-2025.pdf",
+      "answer_contains": "The penalty for late delivery is 4% of the monthly contract value",
+      "class": "exact_phrase"
+    },
+    {
+      "id": "c2b",
+      "question": "What is the total value of contract NW-C-2025-002?",
+      "document": "contract-horizon-2025.pdf",
+      "answer_contains": "EGP 2,060,000",
+      "class": "identifier"
+    },
+    {
+      "id": "c2c",
+      "question": "How much notice does Horizon Packaging have to give to terminate?",
+      "document": "contract-horizon-2025.pdf",
+      "answer_contains": "50 days written notice",
+      "class": "number"
+    },
+    {
+      "id": "c3a",
+      "question": "What is the penalty rate for late delivery in the Delta Steel Works contract?",
+      "document": "contract-delta-2025.pdf",
+      "answer_contains": "The penalty for late delivery is 2% of the monthly contract value",
+      "class": "exact_phrase"
+    },
+    {
+      "id": "c3b",
+      "question": "What is the total value of contract NW-C-2025-003?",
+      "document": "contract-delta-2025.pdf",
+      "answer_contains": "EGP 2,490,000",
+      "class": "identifier"
+    },
+    {
+      "id": "c3c",
+      "question": "How much notice does Delta Steel Works have to give to terminate?",
+      "document": "contract-delta-2025.pdf",
+      "answer_contains": "60 days written notice",
+      "class": "number"
+    },
+    {
+      "id": "c4a",
+      "question": "What is the penalty rate for late delivery in the Cairo Freight Systems contract?",
+      "document": "contract-cairo-2025.pdf",
+      "answer_contains": "The penalty for late delivery is 3% of the monthly contract value",
+      "class": "exact_phrase"
+    },
+    {
+      "id": "c4b",
+      "question": "What is the total value of contract NW-C-2025-004?",
+      "document": "contract-cairo-2025.pdf",
+      "answer_contains": "EGP 2,920,000",
+      "class": "identifier"
+    },
+    {
+      "id": "c4c",
+      "question": "How much notice does Cairo Freight Systems have to give to terminate?",
+      "document": "contract-cairo-2025.pdf",
+      "answer_contains": "30 days written notice",
+      "class": "number"
+    },
+    {
+      "id": "c5a",
+      "question": "What is the penalty rate for late delivery in the Nile Chemicals contract?",
+      "document": "contract-nile-2025.pdf",
+      "answer_contains": "The penalty for late delivery is 4% of the monthly contract value",
+      "class": "exact_phrase"
+    },
+    {
+      "id": "c5b",
+      "question": "What is the total value of contract NW-C-2025-005?",
+      "document": "contract-nile-2025.pdf",
+      "answer_contains": "EGP 3,350,000",
+      "class": "identifier"
+    },
+    {
+      "id": "c5c",
+      "question": "How much notice does Nile Chemicals have to give to terminate?",
+      "document": "contract-nile-2025.pdf",
+      "answer_contains": "40 days written notice",
+      "class": "number"
+    },
+    {
+      "id": "c6a",
+      "question": "What is the penalty rate for late delivery in the Levant Components contract?",
+      "document": "contract-levant-2025.pdf",
+      "answer_contains": "The penalty for late delivery is 2% of the monthly contract value",
+      "class": "exact_phrase"
+    },
+    {
+      "id": "c6b",
+      "question": "What is the total value of contract NW-C-2025-006?",
+      "document": "contract-levant-2025.pdf",
+      "answer_contains": "EGP 3,780,000",
+      "class": "identifier"
+    },
+    {
+      "id": "c6c",
+      "question": "How much notice does Levant Components have to give to terminate?",
+      "document": "contract-levant-2025.pdf",
+      "answer_contains": "50 days written notice",
+      "class": "number"
+    },
+    {
+      "id": "c7a",
+      "question": "What is the penalty rate for late delivery in the Red Sea Shipping contract?",
+      "document": "contract-red-2025.pdf",
+      "answer_contains": "The penalty for late delivery is 3% of the monthly contract value",
+      "class": "exact_phrase"
+    },
+    {
+      "id": "c7b",
+      "question": "What is the total value of contract NW-C-2025-007?",
+      "document": "contract-red-2025.pdf",
+      "answer_contains": "EGP 4,210,000",
+      "class": "identifier"
+    },
+    {
+      "id": "c7c",
+      "question": "How much notice does Red Sea Shipping have to give to terminate?",
+      "document": "contract-red-2025.pdf",
+      "answer_contains": "60 days written notice",
+      "class": "number"
+    },
+    {
+      "id": "c8a",
+      "question": "What is the penalty rate for late delivery in the Sahara Plastics contract?",
+      "document": "contract-sahara-2025.pdf",
+      "answer_contains": "The penalty for late delivery is 4% of the monthly contract value",
+      "class": "exact_phrase"
+    },
+    {
+      "id": "c8b",
+      "question": "What is the total value of contract NW-C-2025-008?",
+      "document": "contract-sahara-2025.pdf",
+      "answer_contains": "EGP 4,640,000",
+      "class": "identifier"
+    },
+    {
+      "id": "c8c",
+      "question": "How much notice does Sahara Plastics have to give to terminate?",
+      "document": "contract-sahara-2025.pdf",
+      "answer_contains": "30 days written notice",
+      "class": "number"
+    },
+    {
+      "id": "i1a",
+      "question": "Which equipment was involved in INC-2025-101?",
+      "document": "incident-inc-2025-101.pdf",
+      "answer_contains": "Equipment CV-512",
+      "class": "identifier"
+    },
+    {
+      "id": "i1b",
+      "question": "What severity was recorded for incident INC-2025-101?",
+      "document": "incident-inc-2025-101.pdf",
+      "answer_contains": "Severity Medium",
+      "class": "exact_phrase"
+    },
+    {
+      "id": "i1c",
+      "question": "How many days were allowed to complete the corrective action for INC-2025-101?",
+      "document": "incident-inc-2025-101.pdf",
+      "answer_contains": "within 21 days",
+      "class": "number"
+    },
+    {
+      "id": "i2a",
+      "question": "Which equipment was involved in INC-2025-102?",
+      "document": "incident-inc-2025-102.pdf",
+      "answer_contains": "Equipment FL-12",
+      "class": "identifier"
+    },
+    {
+      "id": "i2b",
+      "question": "What severity was recorded for incident INC-2025-102?",
+      "document": "incident-inc-2025-102.pdf",
+      "answer_contains": "Severity High",
+      "class": "exact_phrase"
+    },
+    {
+      "id": "i2c",
+      "question": "How many days were allowed to complete the corrective action for INC-2025-102?",
+      "document": "incident-inc-2025-102.pdf",
+      "answer_contains": "within 22 days",
+      "class": "number"
+    },
+    {
+      "id": "i3a",
+      "question": "Which equipment was involved in INC-2025-103?",
+      "document": "incident-inc-2025-103.pdf",
+      "answer_contains": "Equipment FL-27",
+      "class": "identifier"
+    },
+    {
+      "id": "i3b",
+      "question": "What severity was recorded for incident INC-2025-103?",
+      "document": "incident-inc-2025-103.pdf",
+      "answer_contains": "Severity Low",
+      "class": "exact_phrase"
+    },
+    {
+      "id": "i3c",
+      "question": "How many days were allowed to complete the corrective action for INC-2025-103?",
+      "document": "incident-inc-2025-103.pdf",
+      "answer_contains": "within 23 days",
+      "class": "number"
+    },
+    {
+      "id": "i4a",
+      "question": "Which equipment was involved in INC-2025-104?",
+      "document": "incident-inc-2025-104.pdf",
+      "answer_contains": "Equipment PK-118",
+      "class": "identifier"
+    },
+    {
+      "id": "i4b",
+      "question": "What severity was recorded for incident INC-2025-104?",
+      "document": "incident-inc-2025-104.pdf",
+      "answer_contains": "Severity Medium",
+      "class": "exact_phrase"
+    },
+    {
+      "id": "i4c",
+      "question": "How many days were allowed to complete the corrective action for INC-2025-104?",
+      "document": "incident-inc-2025-104.pdf",
+      "answer_contains": "within 24 days",
+      "class": "number"
+    },
+    {
+      "id": "i5a",
+      "question": "Which equipment was involved in INC-2025-105?",
+      "document": "incident-inc-2025-105.pdf",
+      "answer_contains": "Equipment CR-09",
+      "class": "identifier"
+    },
+    {
+      "id": "i5b",
+      "question": "What severity was recorded for incident INC-2025-105?",
+      "document": "incident-inc-2025-105.pdf",
+      "answer_contains": "Severity High",
+      "class": "exact_phrase"
+    },
+    {
+      "id": "i5c",
+      "question": "How many days were allowed to complete the corrective action for INC-2025-105?",
+      "document": "incident-inc-2025-105.pdf",
+      "answer_contains": "within 25 days",
+      "class": "number"
+    },
+    {
+      "id": "i6a",
+      "question": "Which equipment was involved in INC-2025-106?",
+      "document": "incident-inc-2025-106.pdf",
+      "answer_contains": "Equipment CV-304",
+      "class": "identifier"
+    },
+    {
+      "id": "i6b",
+      "question": "What severity was recorded for incident INC-2025-106?",
+      "document": "incident-inc-2025-106.pdf",
+      "answer_contains": "Severity Low",
+      "class": "exact_phrase"
+    },
+    {
+      "id": "i6c",
+      "question": "How many days were allowed to complete the corrective action for INC-2025-106?",
+      "document": "incident-inc-2025-106.pdf",
+      "answer_contains": "within 26 days",
+      "class": "number"
+    },
+    {
+      "id": "i7a",
+      "question": "Which equipment was involved in INC-2025-107?",
+      "document": "incident-inc-2025-107.pdf",
+      "answer_contains": "Equipment CV-512",
+      "class": "identifier"
+    },
+    {
+      "id": "i7b",
+      "question": "What severity was recorded for incident INC-2025-107?",
+      "document": "incident-inc-2025-107.pdf",
+      "answer_contains": "Severity Medium",
+      "class": "exact_phrase"
+    },
+    {
+      "id": "i7c",
+      "question": "How many days were allowed to complete the corrective action for INC-2025-107?",
+      "document": "incident-inc-2025-107.pdf",
+      "answer_contains": "within 27 days",
+      "class": "number"
+    },
+    {
+      "id": "i8a",
+      "question": "Which equipment was involved in INC-2025-108?",
+      "document": "incident-inc-2025-108.pdf",
+      "answer_contains": "Equipment FL-12",
+      "class": "identifier"
+    },
+    {
+      "id": "i8b",
+      "question": "What severity was recorded for incident INC-2025-108?",
+      "document": "incident-inc-2025-108.pdf",
+      "answer_contains": "Severity High",
+      "class": "exact_phrase"
+    },
+    {
+      "id": "i8c",
+      "question": "How many days were allowed to complete the corrective action for INC-2025-108?",
+      "document": "incident-inc-2025-108.pdf",
+      "answer_contains": "within 28 days",
+      "class": "number"
+    },
+    {
+      "id": "i9a",
+      "question": "Which equipment was involved in INC-2025-109?",
+      "document": "incident-inc-2025-109.pdf",
+      "answer_contains": "Equipment FL-27",
+      "class": "identifier"
+    },
+    {
+      "id": "i9b",
+      "question": "What severity was recorded for incident INC-2025-109?",
+      "document": "incident-inc-2025-109.pdf",
+      "answer_contains": "Severity Low",
+      "class": "exact_phrase"
+    },
+    {
+      "id": "i9c",
+      "question": "How many days were allowed to complete the corrective action for INC-2025-109?",
+      "document": "incident-inc-2025-109.pdf",
+      "answer_contains": "within 29 days",
+      "class": "number"
+    },
+    {
+      "id": "i10a",
+      "question": "Which equipment was involved in INC-2025-110?",
+      "document": "incident-inc-2025-110.pdf",
+      "answer_contains": "Equipment PK-118",
+      "class": "identifier"
+    },
+    {
+      "id": "i10b",
+      "question": "What severity was recorded for incident INC-2025-110?",
+      "document": "incident-inc-2025-110.pdf",
+      "answer_contains": "Severity Medium",
+      "class": "exact_phrase"
+    },
+    {
+      "id": "i10c",
+      "question": "How many days were allowed to complete the corrective action for INC-2025-110?",
+      "document": "incident-inc-2025-110.pdf",
+      "answer_contains": "within 30 days",
+      "class": "number"
+    },
+    {
+      "id": "s1a",
+      "question": "What was the total spend with Al-Noor Logistics in Q4 2025?",
+      "document": "supplier-report-al-noor-q4-2025.txt",
+      "answer_contains": "EGP 610,000",
+      "class": "number"
+    },
+    {
+      "id": "s1b",
+      "question": "How reliable were Al-Noor Logistics deliveries in the fourth quarter?",
+      "document": "supplier-report-al-noor-q4-2025.txt",
+      "answer_contains": "On-time delivery was 89%",
+      "class": "paraphrase"
+    },
+    {
+      "id": "s2a",
+      "question": "What was the total spend with Horizon Packaging in Q4 2025?",
+      "document": "supplier-report-horizon-q4-2025.txt",
+      "answer_contains": "EGP 820,000",
+      "class": "number"
+    },
+    {
+      "id": "s2b",
+      "question": "How reliable were Horizon Packaging deliveries in the fourth quarter?",
+      "document": "supplier-report-horizon-q4-2025.txt",
+      "answer_contains": "On-time delivery was 90%",
+      "class": "paraphrase"
+    },
+    {
+      "id": "s3a",
+      "question": "What was the total spend with Delta Steel Works in Q4 2025?",
+      "document": "supplier-report-delta-q4-2025.txt",
+      "answer_contains": "EGP 1,030,000",
+      "class": "number"
+    },
+    {
+      "id": "s3b",
+      "question": "How reliable were Delta Steel Works deliveries in the fourth quarter?",
+      "document": "supplier-report-delta-q4-2025.txt",
+      "answer_contains": "On-time delivery was 91%",
+      "class": "paraphrase"
+    },
+    {
+      "id": "s4a",
+      "question": "What was the total spend with Cairo Freight Systems in Q4 2025?",
+      "document": "supplier-report-cairo-q4-2025.txt",
+      "answer_contains": "EGP 1,240,000",
+      "class": "number"
+    },
+    {
+      "id": "s4b",
+      "question": "How reliable were Cairo Freight Systems deliveries in the fourth quarter?",
+      "document": "supplier-report-cairo-q4-2025.txt",
+      "answer_contains": "On-time delivery was 92%",
+      "class": "paraphrase"
+    },
+    {
+      "id": "s5a",
+      "question": "What was the total spend with Nile Chemicals in Q4 2025?",
+      "document": "supplier-report-nile-q4-2025.txt",
+      "answer_contains": "EGP 1,450,000",
+      "class": "number"
+    },
+    {
+      "id": "s5b",
+      "question": "How reliable were Nile Chemicals deliveries in the fourth quarter?",
+      "document": "supplier-report-nile-q4-2025.txt",
+      "answer_contains": "On-time delivery was 93%",
+      "class": "paraphrase"
+    },
+    {
+      "id": "s6a",
+      "question": "What was the total spend with Levant Components in Q4 2025?",
+      "document": "supplier-report-levant-q4-2025.txt",
+      "answer_contains": "EGP 1,660,000",
+      "class": "number"
+    },
+    {
+      "id": "s6b",
+      "question": "How reliable were Levant Components deliveries in the fourth quarter?",
+      "document": "supplier-report-levant-q4-2025.txt",
+      "answer_contains": "On-time delivery was 94%",
+      "class": "paraphrase"
+    },
+    {
+      "id": "u1",
+      "question": "What does the collective agreement say about overtime for night-shift welders?",
+      "document": null,
+      "answer_contains": null,
+      "class": "unanswerable"
+    },
+    {
+      "id": "u2",
+      "question": "Which supplier holds the ISO 45001 certificate for the Alexandria site?",
+      "document": null,
+      "answer_contains": null,
+      "class": "unanswerable"
+    },
+    {
+      "id": "u3",
+      "question": "What is the annual budget for the solar installation at the Tenth of Ramadan plant?",
+      "document": null,
+      "answer_contains": null,
+      "class": "unanswerable"
+    },
+    {
+      "id": "u4",
+      "question": "How many apprenticeship places were funded in 2025?",
+      "document": null,
+      "answer_contains": null,
+      "class": "unanswerable"
+    },
+    {
+      "id": "u5",
+      "question": "What was the outcome of the union ballot on shift patterns?",
+      "document": null,
+      "answer_contains": null,
+      "class": "unanswerable"
+    }
+  ]
+}
