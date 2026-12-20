@@ -13,6 +13,7 @@ import {
   MessagesSquare,
   Network,
   ScrollText,
+  Search,
   Settings,
   ShieldAlert,
   Truck,
@@ -69,6 +70,14 @@ export const APP_ROUTES: AppRoute[] = [
     group: "Documents",
     milestone: null,
     description: "Live ingestion, parsing and embedding progress.",
+  },
+  {
+    path: "/retrieval",
+    label: "Retrieval",
+    icon: Search,
+    group: "Documents",
+    milestone: null,
+    description: "Index configuration and dense search over the chunk index.",
   },
   {
     path: "/chat",

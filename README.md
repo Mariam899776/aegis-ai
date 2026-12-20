@@ -29,7 +29,8 @@ If the evidence does not support an answer, the platform says so. It does not fi
 
 ## Status
 
-Milestones 1 to 3 of 13 are complete: architecture and foundation, authentication and tenancy, then document ingestion and parsing.
+Milestones 1 to 4 of 13 are complete: architecture and foundation, authentication and tenancy,
+document ingestion and parsing, then advanced chunking and embeddings.
 Everything below the "Milestone 1" line is documented design, not shipped code. The
 [roadmap](docs/ROADMAP.md) states what each milestone delivers and what is verified at the end of it.
 
@@ -38,6 +39,7 @@ Everything below the "Milestone 1" line is documented design, not shipped code. 
 | 1 | Architecture and project foundation | **Done** |
 | 2 | Authentication and database infrastructure | **Done** |
 | 3 | Document ingestion and parsing | **Done** |
+| 4 | Advanced chunking and embeddings | **Done** |
 | 4 | Advanced chunking and embeddings | Planned |
 | 5 | Basic RAG and citations | Planned |
 | 6 | Hybrid retrieval and reranking | Planned |

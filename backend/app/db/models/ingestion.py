@@ -19,6 +19,8 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
+    Computed,
+    Index,
     DateTime,
     ForeignKey,
     Integer,
@@ -27,7 +29,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -67,6 +69,10 @@ class DocumentPage(Base, UUIDPrimaryKeyMixin, TenantScopedMixin):
 
 class Chunk(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
     __tablename__ = "chunks"
+    __table_args__ = (
+        Index("ix_chunks_document_id_ordinal", "document_id", "ordinal"),
+        Index("ix_chunks_content_tsv", "content_tsv", postgresql_using="gin"),
+    )
 
     document_id: Mapped[uuid.UUID] = mapped_column(
         PGUUID(as_uuid=True),
@@ -83,12 +89,20 @@ class Chunk(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
     page_to: Mapped[int] = mapped_column(Integer, nullable=False)
     section_path: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
     metadata_json: Mapped[dict] = mapped_column("metadata", JSONB, nullable=False, default=dict)
+    # Stored generated column: PostgreSQL keeps the lexical index in step with the
+    # text, so it cannot drift and needs no trigger.
+    content_tsv: Mapped[str | None] = mapped_column(
+        TSVECTOR,
+        Computed("to_tsvector('english', content)", persisted=True),
+        nullable=True,
+    )
 
     document: Mapped[Document] = relationship(back_populates="chunks")  # noqa: F821
 
 
 class IngestionJob(Base, UUIDPrimaryKeyMixin, TenantScopedMixin):
     __tablename__ = "ingestion_jobs"
+    __table_args__ = (Index("ix_ingestion_jobs_organization_id_created_at", "organization_id", "created_at"),)
 
     document_id: Mapped[uuid.UUID] = mapped_column(
         PGUUID(as_uuid=True),

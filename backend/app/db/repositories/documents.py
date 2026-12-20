@@ -100,6 +100,37 @@ class DocumentRepository:
         )
         return list(self.session.execute(stmt).scalars())
 
+    def readable_ids(
+        self,
+        organization_id: uuid.UUID,
+        user_id: uuid.UUID,
+        role_id: uuid.UUID,
+        *,
+        required: DocumentPermissionLevel = DocumentPermissionLevel.READ,
+        unrestricted: bool = False,
+        document_ids: list[uuid.UUID] | None = None,
+    ) -> list[uuid.UUID]:
+        """The ids of documents this principal may read, resolved in SQL.
+
+        Retrieval needs ids rather than rows: the vector query takes a document
+        filter, and building that filter from an SQL-resolved set keeps the
+        permission decision in the database rather than in a post-filter.
+        """
+        stmt = select(Document.id).where(
+            Document.organization_id == organization_id,
+            Document.deleted_at.is_(None),
+        )
+        if not unrestricted:
+            stmt = stmt.where(
+                or_(
+                    ~_has_any_grant(),
+                    _grant_for(organization_id, user_id, role_id, required),
+                )
+            )
+        if document_ids:
+            stmt = stmt.where(Document.id.in_(document_ids))
+        return list(self.session.execute(stmt).scalars())
+
     def permissions(
         self, organization_id: uuid.UUID, document_id: uuid.UUID
     ) -> list[DocumentPermission]:

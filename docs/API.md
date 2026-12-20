@@ -179,37 +179,80 @@ duplicate_document` with the existing document id).
 
 ---
 
-## Chunks and retrieval - Milestones 4, 6
+## Chunks and hybrid retrieval - planned (Milestones 6 and 8)
+
+Still planned, and deliberately not mounted yet:
 
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/chunks/{id}` | Chunk text, parent, page range, section path, neighbours |
-| POST | `/retrieval/search` | Hybrid search without generation; returns ranked chunks + scores + provenance |
-| GET | `/retrieval/config` | Active retrieval configuration (top-k, fusion, rerank, model ids) |
+| POST | `/retrieval/search` with `strategy: "hybrid_rerank"` | Dense + lexical fusion and reranking, returning dense/sparse/fused ranks |
 
-`POST /retrieval/search` request:
-
-```json
-{
-  "query": "penalty for late delivery in the Al-Noor contract",
-  "filters": {"document_types": ["contract"], "supplier_ids": ["…"], "date_from": "2025-01-01"},
-  "top_k": 12,
-  "strategy": "hybrid_rerank"
-}
-```
-
-Response items always include the full provenance tuple:
-
-```json
-{
-  "chunk_id": "…", "document_id": "…", "filename": "supplier-agreement-alnoor.pdf",
-  "page": 7, "section": "4.2 Delivery penalties", "score": 0.83,
-  "dense_rank": 4, "sparse_rank": 1, "fused_rank": 1, "rerank_score": 0.91,
-  "text": "…"
-}
-```
+The dense search that exists today is documented in the next section. Filters by document type,
+supplier and date, and the fusion and rerank scores, arrive with Milestone 6.
 
 ---
+
+## Retrieval - live (Milestone 4)
+
+Both routes require `documents:read`. The tenant filter and the document-level permission filter are
+resolved in SQL and passed into the vector query, so a restricted chunk never occupies a result slot.
+
+### `GET /api/v1/retrieval/config`
+
+```json
+{
+  "chunk_strategy": "structure_aware",
+  "chunk_size_tokens": 512,
+  "chunk_overlap_tokens": 64,
+  "chars_per_token": 4,
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "embedding_revision": null,
+  "embedding_dimensions": 384,
+  "vector_store": "demo",
+  "top_k": 40,
+  "min_score": 0.45,
+  "strategies": ["fixed_overlap", "recursive", "semantic", "structure_aware", "table_aware"]
+}
+```
+
+### `POST /api/v1/retrieval/search`
+
+```json
+{"query": "What is the penalty for a late delivery?", "top_k": 5, "min_score": 0.45}
+```
+
+```json
+{
+  "query": "What is the penalty for a late delivery?",
+  "answerable": true,
+  "reason": null,
+  "top_score": 0.6544,
+  "candidates": 1,
+  "duration_ms": 214.3,
+  "strategy": "structure_aware",
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "chunks": [
+    {
+      "chunk_id": "…",
+      "document_id": "…",
+      "document_title": "Contract NW-C-2025-014 - Al-Noor Logistics",
+      "page_from": 1,
+      "page_to": 1,
+      "score": 0.6544,
+      "content": "…",
+      "section_path": ["4.2 Delivery penalties"],
+      "strategy": "structure_aware",
+      "is_parent": false
+    }
+  ]
+}
+```
+
+`answerable` is false when nothing was retrieved or the best score is below `min_score`, and
+`reason` says which: `no_documents_readable`, `no_indexed_content`, `no_match` or
+`below_threshold`. A caller is expected to abstain on `answerable: false` rather than answer from
+the nearest neighbour anyway.
 
 ## Chat and agent runs - Milestones 5, 8
 

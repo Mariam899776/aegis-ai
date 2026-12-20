@@ -33,20 +33,45 @@ from app.db.models import (
     IngestionStatus,
 )
 from app.services import audit
+from app.services.chunking import ChunkingConfig, build_chunker
+from app.services.embeddings.service import EmbeddingService
 from app.services.ingestion import parsers
-from app.services.ingestion.chunking import STRATEGY, chunk_pages
 from app.services.ingestion.storage import DocumentStorage
 from app.services.ingestion.validation import detect, enforce_size
 from app.services.tenancy.service import Principal
+from app.services.vector import VectorPoint, VectorStore, build_vector_store
 
 logger = get_logger(__name__)
 
 
 class IngestionService:
-    def __init__(self, session: Session, settings: Settings, storage: DocumentStorage) -> None:
+    def __init__(
+        self,
+        session: Session,
+        settings: Settings,
+        storage: DocumentStorage,
+        embedder: EmbeddingService | None = None,
+        vector_store: VectorStore | None = None,
+    ) -> None:
         self.session = session
         self.settings = settings
         self.storage = storage
+        self._embedder = embedder
+        self._vector_store = vector_store
+
+    @property
+    def embedder(self) -> EmbeddingService:
+        if self._embedder is None:
+            from app.services.embeddings.service import get_embedding_service
+
+            self._embedder = get_embedding_service(self.settings.embedding_model)
+        return self._embedder
+
+    @property
+    def vector_store(self) -> VectorStore:
+        if self._vector_store is None:
+            self._vector_store = build_vector_store(self.settings, self.session)
+        return self._vector_store
 
     # -- upload ------------------------------------------------------------
     def create_document(
@@ -156,9 +181,9 @@ class IngestionService:
 
             self._set_stage(document, job, DocumentStatus.CHUNKING, IngestionStage.CHUNKING)
             self._replace_pages(document, parsed)
-            chunk_count = self._replace_chunks(document, parsed)
+            chunk_count, vector_count, embed_ms = self._replace_chunks(document, parsed)
 
-            self._set_stage(document, job, DocumentStatus.INDEXED, IngestionStage.INDEXING)
+            self._set_stage(document, job, DocumentStatus.EMBEDDING, IngestionStage.INDEXING)
             document.page_count = len(parsed.pages)
             document.title = document.title or parsed.title
             document.extra = {
@@ -177,6 +202,9 @@ class IngestionService:
             job.metrics = {
                 "pages": len(parsed.pages),
                 "chunks": chunk_count,
+                "vectors": vector_count,
+                "embedding_ms": embed_ms,
+                "strategy": self.settings.chunk_strategy,
                 "characters": parsed.text_length,
                 "ocr_pages": len([page for page in parsed.pages if page.ocr_applied]),
                 "duration_ms": round((time.perf_counter() - started) * 1000, 1),
@@ -236,27 +264,85 @@ class IngestionService:
             )
         self.session.flush()
 
-    def _replace_chunks(self, document: Document, parsed: parsers.ParsedDocument) -> int:
+    def _replace_chunks(
+        self, document: Document, parsed: parsers.ParsedDocument
+    ) -> tuple[int, int, float]:
+        """Chunk, embed and index one document.
+
+        Parent chunks are stored but not embedded: they exist to give a retrieved
+        child its surrounding context, and embedding them would double the vector
+        count to no retrieval benefit.
+        """
         self.session.execute(delete(Chunk).where(Chunk.document_id == document.id))
-        drafts = chunk_pages(parsed.pages)
+        self.vector_store.delete_document(document.organization_id, document.id)
+
+        config = ChunkingConfig(
+            strategy=self.settings.chunk_strategy,
+            max_chars=self.settings.chunk_size_tokens * self.settings.chars_per_token,
+            overlap_chars=self.settings.chunk_overlap_tokens * self.settings.chars_per_token,
+        )
+        chunker = build_chunker(self.settings.chunk_strategy, embedder=self.embedder)
+        drafts = chunker.chunk(parsed.pages, config)
+
+        rows: list[Chunk] = []
         for ordinal, draft in enumerate(drafts):
-            self.session.add(
-                Chunk(
-                    organization_id=document.organization_id,
-                    document_id=document.id,
-                    strategy=STRATEGY,
-                    ordinal=ordinal,
-                    content=draft.content,
-                    content_hash=draft.content_hash,
-                    token_count=draft.token_count,
-                    page_from=draft.page_from,
-                    page_to=draft.page_to,
-                    section_path=draft.section_path,
-                    metadata_json={"page_mode": parsed.page_mode},
-                )
+            row = Chunk(
+                # Deterministic id: the same bytes chunked the same way produce the
+                # same chunk ids on a re-index, which is what makes re-indexing
+                # verifiable rather than merely plausible.
+                id=uuid.uuid5(
+                    uuid.NAMESPACE_URL,
+                    f"aegis:chunk:{document.id}:{self.settings.chunk_strategy}:"
+                    f"{ordinal}:{draft.content_hash}",
+                ),
+                organization_id=document.organization_id,
+                document_id=document.id,
+                strategy=self.settings.chunk_strategy,
+                ordinal=ordinal,
+                content=draft.content,
+                content_hash=draft.content_hash,
+                token_count=draft.token_count,
+                page_from=draft.page_from,
+                page_to=draft.page_to,
+                section_path=draft.section_path,
+                metadata_json={
+                    "page_mode": parsed.page_mode,
+                    "parent_key": draft.parent_key,
+                    "is_parent": bool(draft.metadata.get("is_parent")),
+                    "is_table": draft.is_table,
+                },
             )
+            self.session.add(row)
+            rows.append(row)
         self.session.flush()
-        return len(drafts)
+
+        embeddable = [row for row in rows if not row.metadata_json.get("is_parent")]
+        if not embeddable:
+            return len(rows), 0, 0.0
+
+        started = time.perf_counter()
+        vectors = self.embedder.embed_texts([row.content for row in embeddable])
+        embed_ms = round((time.perf_counter() - started) * 1000, 1)
+
+        self.vector_store.ensure_ready(self.embedder.dimensions)
+        written = self.vector_store.upsert(
+            [
+                VectorPoint(
+                    chunk_id=row.id,
+                    document_id=document.id,
+                    organization_id=document.organization_id,
+                    vector=vector,
+                    payload={
+                        "chunk_id": str(row.id),
+                        "page_from": row.page_from,
+                        "page_to": row.page_to,
+                        "strategy": row.strategy,
+                    },
+                )
+                for row, vector in zip(embeddable, vectors, strict=True)
+            ]
+        )
+        return len(rows), written, embed_ms
 
     # -- retry and delete --------------------------------------------------
     def retry(self, principal: Principal, job_id: uuid.UUID) -> IngestionJob:
@@ -317,6 +403,13 @@ class IngestionService:
                 select(func.count()).select_from(Chunk).where(Chunk.document_id == document.id)
             ).scalar_one()
         )
+
+        # Vectors may live outside the database (Qdrant), so they are removed
+        # explicitly before the rows that would cascade.
+        try:
+            self.vector_store.delete_document(principal.organization_id, document.id)
+        except Exception:  # noqa: BLE001 - a store outage must not block a delete
+            logger.warning("vector_delete_failed", document_id=str(document.id))
 
         # Deleting the document cascades to pages, chunks, jobs and permissions.
         self.session.delete(document)

@@ -149,3 +149,42 @@ export interface DocumentPageText {
   is_scanned: boolean;
   ocr_applied: boolean;
 }
+
+export interface RetrievalConfig {
+  chunk_strategy: string;
+  chunk_size_tokens: number;
+  chunk_overlap_tokens: number;
+  chars_per_token: number;
+  embedding_model: string;
+  embedding_revision: string | null;
+  embedding_dimensions: number | null;
+  vector_store: string;
+  top_k: number;
+  min_score: number;
+  strategies: string[];
+}
+
+export interface RetrievalChunk {
+  chunk_id: string;
+  document_id: string;
+  document_title: string;
+  page_from: number;
+  page_to: number;
+  score: number;
+  content: string;
+  section_path: string[];
+  strategy: string;
+  is_parent: boolean;
+}
+
+export interface RetrievalResult {
+  query: string;
+  answerable: boolean;
+  reason: string | null;
+  top_score: number | null;
+  chunks: RetrievalChunk[];
+  strategy: string;
+  embedding_model: string;
+  duration_ms: number;
+  candidates: number;
+}

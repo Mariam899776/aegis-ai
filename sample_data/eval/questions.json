@@ -1,0 +1,20 @@
+{
+  "description": "Retrieval evaluation subset: each question has one passage in the synthetic corpus that answers it. answer_contains is matched against retrieved chunk text with whitespace collapsed, so it proves the answering passage was retrieved, not that a model produced a nice sentence.",
+  "top_k": 5,
+  "questions": [
+    {"id": "q01", "question": "What is the penalty for a late delivery under the Al-Noor contract?", "document": "contract-alnoor-logistics-2025.pdf", "answer_contains": "2% of the monthly contract value"},
+    {"id": "q02", "question": "How much notice must either party give to terminate the Al-Noor contract?", "document": "contract-alnoor-logistics-2025.pdf", "answer_contains": "60 days written notice"},
+    {"id": "q03", "question": "How many refrigerated vehicles must the supplier provide?", "document": "contract-alnoor-logistics-2025.pdf", "answer_contains": "twelve refrigerated vehicles"},
+    {"id": "q04", "question": "What is the total value of the Al-Noor Logistics contract?", "document": "contract-alnoor-logistics-2025.pdf", "answer_contains": "EGP 4,850,000"},
+    {"id": "q05", "question": "What did forklift FL-12 strike during the night shift?", "document": "incident-report-2025-023-forklift.pdf", "answer_contains": "racking upright in bay 7"},
+    {"id": "q06", "question": "What severity was assigned to incident INC-2025-023?", "document": "incident-report-2025-023-forklift.pdf", "answer_contains": "Severity Medium"},
+    {"id": "q07", "question": "How often must bearings on all conveyors be inspected?", "document": "safety-policy-2025-03-conveyors.txt", "answer_contains": "every 12 months"},
+    {"id": "q08", "question": "At what vibration level must a conveyor be stopped immediately?", "document": "safety-policy-2025-03-conveyors.txt", "answer_contains": "3.5 mm/s shall be stopped immediately"},
+    {"id": "q09", "question": "What throughput is the CV-304 belt conveyor rated for?", "document": "manual-cv304-conveyor.pdf", "answer_contains": "40 tonnes per hour"},
+    {"id": "q10", "question": "When must the drive bearings on the CV-304 be replaced?", "document": "manual-cv304-conveyor.pdf", "answer_contains": "8,000 operating hours"},
+    {"id": "q11", "question": "At what rate was the delivery penalty for Al-Noor calculated in the audit?", "document": "audit-report-2025-q4-procurement.pdf", "answer_contains": "1.5% of the monthly contract value"},
+    {"id": "q12", "question": "Which period did the procurement audit cover?", "document": "audit-report-2025-q4-procurement.pdf", "answer_contains": "1 July to 30 September 2025"},
+    {"id": "q13", "question": "How long must inspection records be retained?", "document": "safety-policy-2025-03-conveyors.txt", "answer_contains": "retained for five years"},
+    {"id": "q14", "question": "Who was the transport supplier on site when the forklift incident happened?", "document": "incident-report-2025-023-forklift.pdf", "answer_contains": "Al-Noor Logistics was the transport supplier"}
+  ]
+}

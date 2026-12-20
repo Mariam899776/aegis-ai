@@ -164,12 +164,25 @@ class Settings(BaseSettings):
 
     # Retrieval defaults. Tunable per request in later milestones; recorded here
     # so experiments and evaluation runs are reproducible.
+    chunk_strategy: str = "structure_aware"
     chunk_size_tokens: int = 512
     chunk_overlap_tokens: int = 64
+    #: Approximate characters per token, used to translate the token budget into
+    #: the character budget the chunkers work in.
+    chars_per_token: int = 4
+    embedding_revision: str | None = None
+    #: Where chunk vectors live. Unset means "decide from the deployment mode":
+    #: Qdrant in full mode, PostgreSQL in demo mode. Tests set it explicitly so a
+    #: run never depends on a service being absent.
+    vector_backend_override: VectorBackend | None = None
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     reranker_model: str = "BAAI/bge-reranker-base"
     retrieval_top_k_dense: int = 40
     retrieval_top_k_sparse: int = 40
+    #: Cosine similarity below which a query is reported as unanswerable. bge-small
+    #: puts unrelated text around 0.3-0.4 and a real match well above 0.55 on this
+    #: corpus; the floor is set from the measured benchmark, not guessed.
+    retrieval_min_score: float = 0.45
     rerank_top_n: int = 12
 
     @field_validator("cors_origins", mode="before")
@@ -185,6 +198,8 @@ class Settings(BaseSettings):
 
     @property
     def vector_backend(self) -> VectorBackend:
+        if self.vector_backend_override is not None:
+            return self.vector_backend_override
         if self.deployment_mode is DeploymentMode.DEMO:
             return VectorBackend.PGVECTOR
         return VectorBackend.QDRANT

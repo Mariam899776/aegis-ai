@@ -93,6 +93,14 @@ export function ProcessingPage() {
                         {job.metrics.chunks} chunk{job.metrics.chunks === 1 ? "" : "s"}
                       </Badge>
                     )}
+                    {typeof job.metrics?.vectors === "number" && (
+                      <Badge tone="accent">
+                        {job.metrics.vectors} vector{job.metrics.vectors === 1 ? "" : "s"}
+                      </Badge>
+                    )}
+                    {typeof job.metrics?.embedding_ms === "number" && job.metrics.embedding_ms > 0 && (
+                      <Badge tone="neutral">{job.metrics.embedding_ms} ms embed</Badge>
+                    )}
                   </div>
 
                   {job.status === "failed" && (

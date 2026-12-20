@@ -8,6 +8,7 @@ import { DashboardPage } from "@/pages/dashboard";
 import { DocumentDetailPage } from "@/pages/document-detail";
 import { DocumentsPage } from "@/pages/documents";
 import { ProcessingPage } from "@/pages/processing";
+import { RetrievalPage } from "@/pages/retrieval";
 import { UploadPage } from "@/pages/upload";
 import { LoginPage } from "@/pages/login";
 import { NotFoundPage } from "@/pages/not-found";
@@ -34,6 +35,7 @@ const IMPLEMENTED: Record<string, React.ReactElement> = {
   "/documents": <DocumentsPage />,
   "/documents/upload": <UploadPage />,
   "/processing": <ProcessingPage />,
+  "/retrieval": <RetrievalPage />,
 };
 
 export function App() {

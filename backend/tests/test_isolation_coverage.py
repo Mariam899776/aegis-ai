@@ -27,6 +27,7 @@ ISOLATION_COVERAGE: dict[str, str] = {
     "document_pages": "tests/test_tenant_isolation.py",
     "chunks": "tests/test_tenant_isolation.py",
     "ingestion_jobs": "tests/test_tenant_isolation.py",
+    "chunk_embeddings": "tests/test_vector_store.py",
 }
 
 

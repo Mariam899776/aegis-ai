@@ -131,6 +131,27 @@ table empty).
 `id`, `chunk_id`, `organization_id`, `model_id`, `model_revision`, `dimensions`, `embedding
 vector(384)`, `created_at`. HNSW index on `embedding` with cosine distance.
 
+### Chunks and vectors (Milestone 4)
+
+`chunks` gained `content_tsv`, a stored generated `tsvector` over `content`, with a GIN index. Being
+generated rather than written by a trigger means the lexical index cannot drift from the text and
+arrives in the same transaction as the chunk.
+
+`chunk_embeddings` holds one row per embedded chunk:
+
+| Column | Notes |
+| --- | --- |
+| `chunk_id` | primary key, `ON DELETE CASCADE` from `chunks` |
+| `organization_id` | tenant, indexed with `document_id` for scoped deletes |
+| `document_id` | so a document delete can remove its vectors explicitly |
+| `model_id`, `model_revision` | what produced the vector; searches filter on `model_id` so two models never mix |
+| `dimensions` | recorded, and checked when a Qdrant collection is opened |
+| `embedding` | `double precision[]`; pgvector's `vector(384)` with HNSW replaces this when the extension is present |
+
+Parent chunks are stored in `chunks` with `metadata->>'is_parent' = 'true'` and are deliberately not
+embedded: they exist to widen a retrieved child's context, and embedding them would double the
+vector count for no retrieval gain.
+
 ### Knowledge graph (Milestone 7)
 
 **entities** - relational mirror and demo-mode store of graph nodes.

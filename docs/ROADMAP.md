@@ -244,6 +244,88 @@ carries a page number - holds for all of them and is asserted in the tests.
 **Acceptance**: documented comparison of at least three strategies with measured recall on the
 evaluation subset, and a stated default with its reason.
 
+**What was built**
+
+| Piece | Where |
+| --- | --- |
+| Chunkers | `app/services/chunking/` - fixed overlap, recursive, structure-aware with parent/child, table-aware, semantic (embedding-distance breakpoints) |
+| Deterministic ids | `uuid5(document, strategy, ordinal, content_hash)`: re-indexing the same bytes produces the same chunk ids, asserted by test |
+| Embeddings | `app/services/embeddings/service.py` - local ONNX model (`BAAI/bge-small-en-v1.5`, 384 dimensions), batched, one instance per process, model id and revision stamped on every vector |
+| Vector stores | `app/services/vector/` - Qdrant for full deployment (one collection per model, tenant filter inside the query), PostgreSQL array + SQL cosine for demo mode, in-memory store for tests |
+| Lexical index | `chunks.content_tsv`, a stored generated `tsvector` column with a GIN index, written in the same transaction as the chunk |
+| Pipeline | chunk -> embed -> upsert inside ingestion, with `vectors` and `embedding_ms` in the job metrics; document delete removes vectors before the rows cascade |
+| API | `GET /api/v1/retrieval/config`, `POST /api/v1/retrieval/search` |
+| Harness | `scripts/chunking_benchmark.py`, question set in `sample_data/eval/questions.json`, results in `docs/CHUNKING.md` |
+| Frontend | processing monitor shows vectors and embedding time per job; a Retrieval page shows the index configuration and runs a search with page and section on every result |
+
+**Verified (run on 2026-12-20 against a real PostgreSQL 16, real Qdrant 1.20.4, Tesseract 4.1.1)**
+
+```
+$ python -m pytest -q
+147 passed, 0 failed, 0 skipped in 50.46s
+```
+
+**The stack, started and exercised**
+
+Docker cannot run on this machine (no daemon, no capabilities), so the compose stack was started
+service by service with `scripts/start_stack_native.sh`, and the running API was then used:
+
+```
+  + postgres  (embedded, socket /tmp/aegis-stack-pg, database aegis)
+  + qdrant    http://127.0.0.1:6333
+  + api       http://127.0.0.1:8000/api/v1/health/ready
+  + frontend  http://127.0.0.1:4173
+  - redis     not started: no Redis server on this machine
+  - neo4j     not started: no Neo4j server on this machine (graph arrives in Milestone 7)
+  - worker    not started: no Celery tasks exist yet
+
+  api        /api/v1/health/live     200
+  api-ready  /api/v1/health/ready    200
+  frontend   /                       200
+  qdrant     /healthz                200
+```
+
+Against that running stack: register, upload the Al-Noor contract, wait for `indexed`
+(2 chunks, 1 vector, 613.8 ms embedding), `GET /retrieval/config` returned
+`structure_aware` / `BAAI/bge-small-en-v1.5` / 384 dimensions, and a search for
+"What is the penalty for a late delivery?" returned `answerable: true` with the contract page 1
+chunk at cosine 0.654.
+
+**What the comparison measured, and what it does not show**
+
+`docs/CHUNKING.md` holds the numbers. The honest summary: at a 512-token budget every strategy
+reaches recall@5 of 1.000 and recall@1 of 0.929, and `whole_document` (one chunk per document, no
+structure) ties with all of them. At 128 tokens the chunkers separate slightly from whole-document
+on recall@1 (0.857 versus 0.929) without improving recall@5. The corpus is 14 short synthetic
+documents totalling ~15-26 chunks, so top-5 covers a third of the index and the measurement cannot
+discriminate. **This benchmark does not show that structure-aware chunking retrieves better than the
+alternatives.** It shows the harness works and what it measures.
+
+The default is `structure_aware` for reasons the tests do prove, not for a measured retrieval win:
+every chunk carries a page range and a section path, parent chunks give a retrieved child its
+surrounding context, and tables are never split mid-row. A discriminating comparison needs a
+corpus an order of magnitude larger with paraphrased questions; that belongs with the evaluation
+work in Milestone 11, and the harness is in place for it.
+
+**Limits, stated rather than implied**
+
+- Docker itself was never run here. The compose file is unproven as a compose file; what is proven is
+  that each service starts and that the application serves requests, plus whatever CI's image builds
+  show.
+- pgvector is not installed in this PostgreSQL, so demo mode computes cosine similarity over a
+  `double precision[]` column in SQL. That is correct and tested, and it will not scale past demo
+  size; the store interface is what makes the swap to `vector(384)` + HNSW a single file's change.
+- Redis and Neo4j were not started. Rate limiting therefore ran on the in-process limiter, and the
+  graph path is untouched (Milestone 7).
+- `model_revision` stays null: `fastembed` does not pin the ONNX weights it downloads. The model id
+  is stamped and searches filter on it, so a model change cannot silently mix vectors, but the exact
+  weights are not recorded.
+- Semantic chunking embeds every sentence while chunking, so it is roughly 1000 ms per document set
+  here versus under 5 ms for the deterministic chunkers.
+- The retrieval evaluation subset is 14 questions, all answerable from one passage each. It does not
+  measure unanswerable-question behaviour beyond the threshold check, and it does not measure
+  multi-document questions.
+
 ---
 
 ## Milestone 5 - Basic RAG and citations

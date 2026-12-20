@@ -1,0 +1,104 @@
+"""Chunking strategies: the properties every strategy must keep."""
+
+from __future__ import annotations
+
+import pytest
+
+from app.services.chunking import STRATEGIES, ChunkingConfig, build_chunker
+from app.services.ingestion.parsers.base import ParsedPage
+
+pytestmark = pytest.mark.unit
+
+PAGES = [
+    ParsedPage(
+        number=1,
+        text=(
+            "# Contract NW-C-2025-014\n\n"
+            "This agreement is between Northwind Industrial Group and Al-Noor Logistics.\n\n"
+            "## 4.2 Delivery penalties\n\n"
+            "A late delivery is any consignment arriving more than two hours after the end of its "
+            "delivery window. The penalty is 2% of the monthly contract value for each full week of "
+            "delay, capped at 15%.\n\n"
+            "## 5. Liability\n\n"
+            "The supplier's total liability is limited to three months of invoices."
+        ),
+    ),
+    ParsedPage(
+        number=2,
+        text=(
+            "## 6. Schedule\n\n"
+            "| Supplier | Spend (EGP) | Share |\n"
+            "| Al-Noor Logistics | 1264300 | 0.58 |\n"
+            "| Horizon Packaging | 310500 | 0.14 |\n"
+            "| Other suppliers | 612150 | 0.28 |"
+        ),
+    ),
+]
+
+CONFIG = ChunkingConfig(max_chars=400, min_chars=40, overlap_chars=40)
+
+
+@pytest.mark.parametrize("strategy", sorted(name for name in STRATEGIES if name != "semantic"))
+def test_every_strategy_preserves_page_numbers(strategy: str) -> None:
+    chunker = build_chunker(strategy)
+    drafts = chunker.chunk(PAGES, CONFIG)
+    assert drafts, f"{strategy} produced nothing"
+    for draft in drafts:
+        assert 1 <= draft.page_from <= draft.page_to <= 2
+        assert draft.content.strip()
+
+
+@pytest.mark.parametrize("strategy", sorted(name for name in STRATEGIES if name != "semantic"))
+def test_every_strategy_respects_the_budget(strategy: str) -> None:
+    chunker = build_chunker(strategy)
+    for draft in chunker.chunk(PAGES, CONFIG):
+        # A merged small chunk may reach twice the budget; nothing should exceed it.
+        assert len(draft.content) <= CONFIG.max_chars * 2, f"{strategy} exceeded the budget"
+
+
+def test_chunking_is_deterministic() -> None:
+    first = build_chunker("structure_aware").chunk(PAGES, CONFIG)
+    second = build_chunker("structure_aware").chunk(PAGES, CONFIG)
+    assert [draft.content_hash for draft in first] == [draft.content_hash for draft in second]
+
+
+def test_structure_aware_keeps_sections_and_parents() -> None:
+    drafts = build_chunker("structure_aware").chunk(PAGES, CONFIG)
+    parents = [draft for draft in drafts if draft.metadata.get("is_parent")]
+    children = [draft for draft in drafts if not draft.metadata.get("is_parent")]
+    assert parents, "structure-aware chunking should keep a parent per section"
+    assert children
+    # Every child points at a parent, and section paths survive.
+    assert all(child.parent_key for child in children)
+    assert any("4.2 Delivery penalties" in draft.section_path for draft in children)
+    # A section is never split across a page boundary it did not already span.
+    assert all(draft.page_from <= draft.page_to for draft in drafts)
+
+
+def test_table_aware_repeats_the_header_on_every_piece() -> None:
+    drafts = build_chunker("table_aware").chunk(PAGES, ChunkingConfig(max_chars=120, min_chars=10))
+    tables = [draft for draft in drafts if draft.is_table]
+    assert tables, "the pipe table should be detected"
+    for draft in tables:
+        assert "| Supplier | Spend (EGP) | Share |" in draft.content
+        assert draft.page_from == 2
+
+
+def test_fixed_overlap_repeats_the_join() -> None:
+    long_page = ParsedPage(number=1, text=" ".join(["word"] * 400))
+    drafts = build_chunker("fixed_overlap").chunk(
+        [long_page], ChunkingConfig(max_chars=200, min_chars=10, overlap_chars=60)
+    )
+    assert len(drafts) > 1
+    tail = drafts[0].content[-40:]
+    assert any(tail.split()[-1] in draft.content for draft in drafts[1:])
+
+
+def test_semantic_chunking_needs_an_embedder() -> None:
+    with pytest.raises(ValueError, match="embedding service"):
+        build_chunker("semantic")
+
+
+def test_unknown_strategy_is_refused() -> None:
+    with pytest.raises(ValueError, match="Unknown chunking strategy"):
+        build_chunker("magic")

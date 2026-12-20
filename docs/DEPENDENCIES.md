@@ -58,7 +58,7 @@ sits in the build in the meantime.
 | `rank-bm25` | 0.2.2 | 6 | Reference BM25 for the baseline comparison; production BM25 uses Qdrant sparse vectors or Postgres `tsvector`. |
 | `tiktoken` | 0.14.0 | 4 | Token counting for chunk sizing and context budgeting. |
 | `ragas` | 0.4.4 | 11 | Faithfulness, answer relevancy, context precision/recall implementations, used as one input among several; every metric is also computed by our own harness so the numbers do not depend on a library's prompt. |
-| `fastembed` | 0.9.1 | 4 | Optional ONNX path for embeddings on machines without PyTorch. |
+| `fastembed` | 0.9.1 | 4 | The embedding runtime: ONNX Runtime, no PyTorch, no API key, no GPU. `BAAI/bge-small-en-v1.5` produces 384 dimensions in ~2 s including model load. |
 
 ## Models
 

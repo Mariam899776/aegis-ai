@@ -1,0 +1,220 @@
+Traceback (most recent call last):
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/engine/base.py", line 146, in __init__
+    self._dbapi_connection = engine.raw_connection()
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/engine/base.py", line 3302, in raw_connection
+    return self.pool.connect()
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 449, in connect
+    return _ConnectionFairy._checkout(self)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 1263, in _checkout
+    fairy = _ConnectionRecord.checkout(pool)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 712, in checkout
+    rec = pool._do_get()
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/impl.py", line 308, in _do_get
+    return self._create_connection()
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 390, in _create_connection
+    return _ConnectionRecord(self)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 674, in __init__
+    self.__connect()
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 900, in __connect
+    with util.safe_reraise():
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/util/langhelpers.py", line 146, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 896, in __connect
+    self.dbapi_connection = connection = pool._invoke_creator(self)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/engine/create.py", line 643, in connect
+    return dialect.connect(*cargs, **cparams)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/engine/default.py", line 621, in connect
+    return self.loaded_dbapi.connect(*cargs, **cparams)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/psycopg/connection.py", line 119, in connect
+    raise last_ex.with_traceback(None)
+psycopg.OperationalError: connection failed: connection to server on socket "/tmp/aegis-stack-pg/.s.PGSQL.5432" failed: FATAL:  database "aegis" does not exist
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/downloads/aegis-ai/backend/.venv/bin/alembic", line 8, in <module>
+    sys.exit(main())
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/alembic/config.py", line 636, in main
+    CommandLine(prog=prog).main(argv=argv)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/alembic/config.py", line 626, in main
+    self.run_cmd(cfg, options)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/alembic/config.py", line 603, in run_cmd
+    fn(
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/alembic/command.py", line 406, in upgrade
+    script.run_env()
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/alembic/script/base.py", line 586, in run_env
+    util.load_python_file(self.dir, "env.py")
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/alembic/util/pyfiles.py", line 95, in load_python_file
+    module = load_module_py(module_id, path)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/alembic/util/pyfiles.py", line 113, in load_module_py
+    spec.loader.exec_module(module)  # type: ignore
+  File "<frozen importlib._bootstrap_external>", line 883, in exec_module
+  File "<frozen importlib._bootstrap>", line 241, in _call_with_frames_removed
+  File "/downloads/aegis-ai/backend/alembic/env.py", line 61, in <module>
+    run_migrations_online()
+  File "/downloads/aegis-ai/backend/alembic/env.py", line 47, in run_migrations_online
+    with connectable.connect() as connection:
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/engine/base.py", line 3278, in connect
+    return self._connection_cls(self)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/engine/base.py", line 148, in __init__
+    Connection._handle_dbapi_exception_noconnection(
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/engine/base.py", line 2442, in _handle_dbapi_exception_noconnection
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/engine/base.py", line 146, in __init__
+    self._dbapi_connection = engine.raw_connection()
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/engine/base.py", line 3302, in raw_connection
+    return self.pool.connect()
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 449, in connect
+    return _ConnectionFairy._checkout(self)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 1263, in _checkout
+    fairy = _ConnectionRecord.checkout(pool)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 712, in checkout
+    rec = pool._do_get()
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/impl.py", line 308, in _do_get
+    return self._create_connection()
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 390, in _create_connection
+    return _ConnectionRecord(self)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 674, in __init__
+    self.__connect()
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 900, in __connect
+    with util.safe_reraise():
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/util/langhelpers.py", line 146, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 896, in __connect
+    self.dbapi_connection = connection = pool._invoke_creator(self)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/engine/create.py", line 643, in connect
+    return dialect.connect(*cargs, **cparams)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/engine/default.py", line 621, in connect
+    return self.loaded_dbapi.connect(*cargs, **cparams)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/psycopg/connection.py", line 119, in connect
+    raise last_ex.with_traceback(None)
+sqlalchemy.exc.OperationalError: (psycopg.OperationalError) connection failed: connection to server on socket "/tmp/aegis-stack-pg/.s.PGSQL.5432" failed: FATAL:  database "aegis" does not exist
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+Traceback (most recent call last):
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/engine/base.py", line 146, in __init__
+    self._dbapi_connection = engine.raw_connection()
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/engine/base.py", line 3302, in raw_connection
+    return self.pool.connect()
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 449, in connect
+    return _ConnectionFairy._checkout(self)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 1263, in _checkout
+    fairy = _ConnectionRecord.checkout(pool)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 712, in checkout
+    rec = pool._do_get()
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/impl.py", line 308, in _do_get
+    return self._create_connection()
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 390, in _create_connection
+    return _ConnectionRecord(self)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 674, in __init__
+    self.__connect()
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 900, in __connect
+    with util.safe_reraise():
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/util/langhelpers.py", line 146, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 896, in __connect
+    self.dbapi_connection = connection = pool._invoke_creator(self)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/engine/create.py", line 643, in connect
+    return dialect.connect(*cargs, **cparams)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/engine/default.py", line 621, in connect
+    return self.loaded_dbapi.connect(*cargs, **cparams)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/psycopg/connection.py", line 119, in connect
+    raise last_ex.with_traceback(None)
+psycopg.OperationalError: connection is bad: connection to server on socket "/tmp/aegis-stack-pg/.s.PGSQL.5432" failed: No such file or directory
+	Is the server running locally and accepting connections on that socket?
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/downloads/aegis-ai/backend/.venv/bin/alembic", line 8, in <module>
+    sys.exit(main())
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/alembic/config.py", line 636, in main
+    CommandLine(prog=prog).main(argv=argv)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/alembic/config.py", line 626, in main
+    self.run_cmd(cfg, options)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/alembic/config.py", line 603, in run_cmd
+    fn(
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/alembic/command.py", line 406, in upgrade
+    script.run_env()
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/alembic/script/base.py", line 586, in run_env
+    util.load_python_file(self.dir, "env.py")
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/alembic/util/pyfiles.py", line 95, in load_python_file
+    module = load_module_py(module_id, path)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/alembic/util/pyfiles.py", line 113, in load_module_py
+    spec.loader.exec_module(module)  # type: ignore
+  File "<frozen importlib._bootstrap_external>", line 883, in exec_module
+  File "<frozen importlib._bootstrap>", line 241, in _call_with_frames_removed
+  File "/downloads/aegis-ai/backend/alembic/env.py", line 61, in <module>
+    run_migrations_online()
+  File "/downloads/aegis-ai/backend/alembic/env.py", line 47, in run_migrations_online
+    with connectable.connect() as connection:
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/engine/base.py", line 3278, in connect
+    return self._connection_cls(self)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/engine/base.py", line 148, in __init__
+    Connection._handle_dbapi_exception_noconnection(
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/engine/base.py", line 2442, in _handle_dbapi_exception_noconnection
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/engine/base.py", line 146, in __init__
+    self._dbapi_connection = engine.raw_connection()
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/engine/base.py", line 3302, in raw_connection
+    return self.pool.connect()
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 449, in connect
+    return _ConnectionFairy._checkout(self)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 1263, in _checkout
+    fairy = _ConnectionRecord.checkout(pool)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 712, in checkout
+    rec = pool._do_get()
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/impl.py", line 308, in _do_get
+    return self._create_connection()
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 390, in _create_connection
+    return _ConnectionRecord(self)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 674, in __init__
+    self.__connect()
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 900, in __connect
+    with util.safe_reraise():
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/util/langhelpers.py", line 146, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/pool/base.py", line 896, in __connect
+    self.dbapi_connection = connection = pool._invoke_creator(self)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/engine/create.py", line 643, in connect
+    return dialect.connect(*cargs, **cparams)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/sqlalchemy/engine/default.py", line 621, in connect
+    return self.loaded_dbapi.connect(*cargs, **cparams)
+  File "/downloads/aegis-ai/backend/.venv/lib/python3.10/site-packages/psycopg/connection.py", line 119, in connect
+    raise last_ex.with_traceback(None)
+sqlalchemy.exc.OperationalError: (psycopg.OperationalError) connection is bad: connection to server on socket "/tmp/aegis-stack-pg/.s.PGSQL.5432" failed: No such file or directory
+	Is the server running locally and accepting connections on that socket?
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_baseline, Baseline: migration chain start.
+INFO  [alembic.runtime.migration] Running upgrade 0001_baseline -> 0002_identity_tenancy, identity tenancy and document access
+INFO  [alembic.runtime.migration] Running upgrade 0002_identity_tenancy -> 0003_ingestion, Ingestion: extracted pages, baseline chunks and job state
+INFO  [alembic.runtime.migration] Running upgrade 0003_ingestion -> 0004_chunk_embeddings, Chunk embeddings, the demo-mode vector store and the lexical index
+Started server process [109698]
+Waiting for application startup.
+{"version": "0.1.0", "environment": "development", "deployment_mode": "demo", "event": "application_starting", "level": "info", "logger": "app.main", "timestamp": "2026-12-20T10:01:59.781568Z"}
+Application startup complete.
+Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+{"method": "GET", "path": "/api/v1/health/live", "status_code": 200, "duration_ms": 1.06, "event": "request_completed", "level": "info", "logger": "app.core.middleware", "timestamp": "2026-12-20T10:02:00.515079Z"}
+127.0.0.1:36722 - "GET /api/v1/health/live HTTP/1.1" 200
+{"method": "GET", "path": "/api/v1/health/live", "status_code": 200, "duration_ms": 0.73, "event": "request_completed", "level": "info", "logger": "app.core.middleware", "timestamp": "2026-12-20T10:02:00.527114Z"}
+127.0.0.1:36724 - "GET /api/v1/health/live HTTP/1.1" 200
+{"method": "GET", "path": "/api/v1/health/ready", "status_code": 200, "duration_ms": 6.29, "event": "request_completed", "level": "info", "logger": "app.core.middleware", "timestamp": "2026-12-20T10:02:00.538672Z"}
+127.0.0.1:36740 - "GET /api/v1/health/ready HTTP/1.1" 200
+{"method": "POST", "path": "/api/v1/auth/register", "status_code": 201, "duration_ms": 213.81, "event": "request_completed", "level": "info", "logger": "app.core.middleware", "timestamp": "2026-12-20T10:03:15.452190Z"}
+127.0.0.1:57064 - "POST /api/v1/auth/register HTTP/1.1" 201
+{"method": "POST", "path": "/api/v1/documents", "status_code": 201, "duration_ms": 21.34, "event": "request_completed", "level": "info", "logger": "app.core.middleware", "timestamp": "2026-12-20T10:03:15.516562Z"}
+127.0.0.1:57070 - "POST /api/v1/documents HTTP/1.1" 201
+{"method": "GET", "path": "/api/v1/documents/19e49453-a06e-4ef4-81ef-7c367af47488", "status_code": 200, "duration_ms": 27.02, "event": "request_completed", "level": "info", "logger": "app.core.middleware", "timestamp": "2026-12-20T10:03:15.695245Z"}
+127.0.0.1:57082 - "GET /api/v1/documents/19e49453-a06e-4ef4-81ef-7c367af47488 HTTP/1.1" 200
+{"model": "BAAI/bge-small-en-v1.5", "dimensions": 384, "event": "embedding_model_loaded", "level": "info", "logger": "app.services.embeddings.service", "timestamp": "2026-12-20T10:03:16.172016Z"}
+{"document_id": "19e49453-a06e-4ef4-81ef-7c367af47488", "pages": 1, "chunks": 2, "event": "ingestion_succeeded", "level": "info", "logger": "app.services.ingestion.pipeline", "timestamp": "2026-12-20T10:03:16.303493Z"}
+{"method": "GET", "path": "/api/v1/documents/19e49453-a06e-4ef4-81ef-7c367af47488", "status_code": 200, "duration_ms": 20.49, "event": "request_completed", "level": "info", "logger": "app.core.middleware", "timestamp": "2026-12-20T10:03:17.734395Z"}
+127.0.0.1:57086 - "GET /api/v1/documents/19e49453-a06e-4ef4-81ef-7c367af47488 HTTP/1.1" 200
+{"method": "GET", "path": "/api/v1/documents/19e49453-a06e-4ef4-81ef-7c367af47488", "status_code": 200, "duration_ms": 16.28, "event": "request_completed", "level": "info", "logger": "app.core.middleware", "timestamp": "2026-12-20T10:03:17.761711Z"}
+127.0.0.1:57090 - "GET /api/v1/documents/19e49453-a06e-4ef4-81ef-7c367af47488 HTTP/1.1" 200
+{"method": "GET", "path": "/api/v1/retrieval/config", "status_code": 200, "duration_ms": 12.26, "event": "request_completed", "level": "info", "logger": "app.core.middleware", "timestamp": "2026-12-20T10:03:17.790177Z"}
+127.0.0.1:57096 - "GET /api/v1/retrieval/config HTTP/1.1" 200
+{"model": "BAAI/bge-small-en-v1.5", "dimensions": 384, "event": "embedding_model_loaded", "request_id": "req_25a30742bbb64e59", "level": "info", "logger": "app.services.embeddings.service", "timestamp": "2026-12-20T10:03:18.129438Z"}
+{"method": "POST", "path": "/api/v1/retrieval/search", "status_code": 200, "duration_ms": 343.41, "event": "request_completed", "level": "info", "logger": "app.core.middleware", "timestamp": "2026-12-20T10:03:18.153167Z"}
+127.0.0.1:57110 - "POST /api/v1/retrieval/search HTTP/1.1" 200
