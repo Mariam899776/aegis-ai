@@ -138,6 +138,17 @@ class RiskService:
                             }
                         )
                     )
+            # Overlapping chunks hand the same sentence to the extractor twice, so the same
+            # fact arrives with a different chunk id. One statement is one fact.
+            seen: set[tuple] = set()
+            unique = []
+            for fact in facts:
+                identity = (fact.attribute, fact.kind, fact.value, fact.quote, fact.page)
+                if identity in seen:
+                    continue
+                seen.add(identity)
+                unique.append(fact)
+            facts = unique
             extra = document.extra or {}
             document_type = (
                 document.document_type.value
