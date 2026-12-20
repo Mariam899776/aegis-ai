@@ -447,6 +447,21 @@ A run answers, abstains or waits. It never returns empty text as an answer: `sta
 
 ---
 
+## Risk register (Milestone 9)
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/risks/register` | Recompute the register from the organization's documents |
+| GET | `/risks` | List risks, newest score first, filterable by status, band and category |
+| GET | `/risks/{id}` | One risk with its formula inputs and the sentences behind it |
+| POST | `/risks/{id}/review` | `start_review`, `accept`, `dismiss`, `mitigate`, `reopen` |
+
+`POST /risks/register` is idempotent by key: recomputing refreshes the score and the
+evidence and leaves the review alone. The response reports the bands, the number of
+documents that produced no facts, and which rules found nothing.
+
+---
+
 ## Rate limits
 
 | Scope | Default |

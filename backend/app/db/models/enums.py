@@ -103,6 +103,21 @@ class AgentRunStatus(str, enum.Enum):
     FAILED = "failed"
 
 
+class RiskStatus(str, enum.Enum):
+    """Where a risk stands in review.
+
+    ``open`` is the only state a machine can put a risk into. Everything after it is a
+    human decision, recorded with who made it and when, so a dismissed risk can be
+    asked about later.
+    """
+
+    OPEN = "open"
+    REVIEWING = "reviewing"
+    ACCEPTED = "accepted"
+    MITIGATED = "mitigated"
+    DISMISSED = "dismissed"
+
+
 class IngestionStage(str, enum.Enum):
     QUEUED = "queued"
     VALIDATING = "validating"

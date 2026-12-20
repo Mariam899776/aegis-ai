@@ -633,6 +633,13 @@ evidence, and it is not yet the risk register.
 **Acceptance**: the synthetic corpus produces the planted contradictions and no more than the
 stated false-positive rate on the reviewed sample.
 
+**Status.** Built: deterministic facts (money, percentages, days, dates), contradiction
+pairing, the eight-category register with a documented formula, persistence with an
+idempotent rebuild, the review workflow with audited transitions, and the API. Not built:
+the frontend dashboard, project and supplier profiles, and NLI for prose. The NLI decision
+is with the user: a model ships only with measured precision and recall on a labelled
+sample, and with an abstain threshold.
+
 ---
 
 ## Milestone 10 - Enterprise security and audit

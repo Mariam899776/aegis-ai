@@ -22,12 +22,14 @@ from app.db.models.enums import (
     IngestionStage,
     IngestionStatus,
     Permission,
+    RiskStatus,
     RoleName,
     SubjectType,
 )
 from app.db.models.graph import Entity, EntityAlias, Relationship
 from app.db.models.ingestion import Chunk, DocumentPage, IngestionJob
 from app.db.models.organization import Organization, slugify
+from app.db.models.risk import RiskItem
 from app.db.models.role import Membership, Role
 from app.db.models.user import RefreshToken, User
 
@@ -59,6 +61,8 @@ __all__ = [
     "Organization",
     "Permission",
     "RefreshToken",
+    "RiskItem",
+    "RiskStatus",
     "Role",
     "RoleName",
     "SubjectType",
