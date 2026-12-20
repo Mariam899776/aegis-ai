@@ -17,7 +17,6 @@ import pathlib
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy.orm import Session
 
 from app.core.config import DeploymentMode
 from tests.conftest import TEST_DB_URL, make_settings, requires_db
@@ -114,8 +113,8 @@ def test_measure_retrieval_modes(api: TestClient, register_org) -> None:
                     break
             ranks.append(rank)
 
-        def recall(k: int) -> float:
-            return sum(1 for rank in ranks if rank and rank <= k) / len(ranks)
+        def recall(k: int, measured: list[int | None] = ranks) -> float:
+            return sum(1 for rank in measured if rank and rank <= k) / len(measured)
 
         row = {
             "mode": mode,
@@ -123,7 +122,9 @@ def test_measure_retrieval_modes(api: TestClient, register_org) -> None:
             "recall3": recall(3),
             "recall5": recall(top_k),
             "mrr": sum((1.0 / rank) if rank else 0.0 for rank in ranks) / len(ranks),
-            "misses": [item["id"] for item, rank in zip(questions, ranks) if rank is None],
+            "misses": [
+                item["id"] for item, rank in zip(questions, ranks, strict=True) if rank is None
+            ],
             "reranked": reranked,
             "mean_ms": round(sum(timings) / len(timings), 1),
         }
@@ -134,13 +135,15 @@ def test_measure_retrieval_modes(api: TestClient, register_org) -> None:
             f"mean_ms={row['mean_ms']:7} reranked={row['reranked']} missed={len(row['misses'])}"
         )
 
-    markdown = ROOT / "docs" / f"RETRIEVAL{'' if len(MODES) == 3 else '-' + '-'.join(MODES)}.md"
+    suffix = "" if len(MODES) == 3 else "-" + "-".join(MODES)
+    markdown = ROOT / "docs" / f"RETRIEVAL{suffix}.md"
     lines = [
         "# Retrieval modes",
         "",
         "Measured by `backend/tests/test_retrieval_modes.py` (`WRITE_BENCHMARK=1`) against a",
-        "migrated PostgreSQL with the application in demo mode: it uploads both corpora through the API",
-        "and asks every answerable question in each mode. A question counts as retrieved when a returned",
+        "migrated PostgreSQL with the application in demo mode: it uploads both corpora through",
+        "the API and asks every answerable question in each mode. A question counts as retrieved",
+        "when a returned",
         "chunk contains its answer passage verbatim; nothing is generated.",
         "",
         f"- Documents: {uploaded}",
@@ -154,7 +157,8 @@ def test_measure_retrieval_modes(api: TestClient, register_org) -> None:
     ]
     for row in rows:
         lines.append(
-            f"| {row['mode']} | {row['recall1']:.3f} | {row['recall3']:.3f} | {row['recall5']:.3f} | "
+            f"| {row['mode']} | {row['recall1']:.3f} | {row['recall3']:.3f} | "
+            f"{row['recall5']:.3f} | "
             f"{row['mrr']:.3f} | {row['mean_ms']} | {row['reranked']} | {len(row['misses'])} |"
         )
     lines.append("")
