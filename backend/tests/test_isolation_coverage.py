@@ -31,6 +31,9 @@ ISOLATION_COVERAGE: dict[str, str] = {
     "conversations": "tests/test_chat_api.py",
     "messages": "tests/test_chat_api.py",
     "claims": "tests/test_chat_api.py",
+    "entities": "tests/test_graph.py",
+    "entity_aliases": "tests/test_graph.py",
+    "relationships": "tests/test_graph.py",
 }
 
 

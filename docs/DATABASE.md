@@ -166,6 +166,15 @@ depended on it, which is why an old answer can lose a citation but never keep a 
 
 ### Knowledge graph (Milestone 7)
 
+| Table | Notes |
+| --- | --- |
+| `entities` | tenant, `kind` (organization, document_reference, equipment, amount), name, normalized name, `merged_into_id` + `merged_at` for a reversible merge, `first_chunk_id` |
+| `entity_aliases` | another name for an entity, with the chunk it was seen in |
+| `relationships` | `subject_id`, `predicate`, `object_id`, `confidence`, and the provenance columns `source_chunk_id` (NOT NULL, cascades from `chunks`), `document_id`, `page`, `quote` |
+
+The unique constraint on `(organization_id, subject_id, predicate, object_id, source_chunk_id)` makes
+re-indexing idempotent: the same sentence cannot produce the same edge twice.
+
 **entities** - relational mirror and demo-mode store of graph nodes.
 `id`, `organization_id`, `type` (enum: company, department, project, supplier, contract, incident,
 risk, policy, equipment, financial_record, employee_role), `canonical_name`, `normalized_name`,

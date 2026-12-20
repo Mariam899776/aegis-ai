@@ -345,7 +345,22 @@ validation, and `status` is `answered` or `abstained` with one of `no_documents_
 `start` and `end` are offsets into `page_text`; `-1` means the quote is not on that page verbatim,
 which can only happen for a stored claim whose document changed after the answer.
 
-## Knowledge graph - Milestone 7
+## Knowledge graph - live, backend only (Milestone 7)
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/v1/graph/entities?q=` | Find entities by name, in your organization |
+| GET | `/api/v1/graph/entities/{id}?depth=2&node_cap=40` | Bounded traversal with the evidence for every edge |
+| POST | `/api/v1/graph/entities/{id}/merge` | Point one entity at another; reversible |
+| DELETE | `/api/v1/graph/entities/{id}/merge` | Undo the merge |
+| POST | `/api/v1/graph/entities/{id}/aliases` | Record another name for an entity |
+
+Every edge in a traversal response carries `document_id`, `document_title`, `chunk_id`, `page`,
+`quote` and `confidence`. Traversal resolves the caller's readable documents first and filters on
+them, so an edge supported only by a restricted document is never fetched. Depth is capped at 3 and
+the node count at 200.
+
+The graph explorer page is still planned; this section documents what exists.
 
 | Method | Path | Purpose |
 | --- | --- | --- |

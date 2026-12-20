@@ -35,6 +35,7 @@ from app.db.models import (
 from app.services import audit
 from app.services.chunking import ChunkingConfig, build_chunker
 from app.services.embeddings.service import EmbeddingService
+from app.services.graph.service import GraphService
 from app.services.ingestion import parsers
 from app.services.ingestion.storage import DocumentStorage
 from app.services.ingestion.validation import detect, enforce_size
@@ -184,6 +185,8 @@ class IngestionService:
             self._replace_pages(document, parsed)
             chunk_count, vector_count, embed_ms = self._replace_chunks(document, parsed)
 
+            entities, edges = GraphService(self.session).index_document(document)
+
             self._set_stage(document, job, DocumentStatus.EMBEDDING, IngestionStage.INDEXING)
             document.page_count = len(parsed.pages)
             document.title = document.title or parsed.title
@@ -206,6 +209,8 @@ class IngestionService:
                 "vectors": vector_count,
                 "embedding_ms": embed_ms,
                 "strategy": self.settings.chunk_strategy,
+                "entities": entities,
+                "relationships": edges,
                 "characters": parsed.text_length,
                 "ocr_pages": len([page for page in parsed.pages if page.ocr_applied]),
                 "duration_ms": round((time.perf_counter() - started) * 1000, 1),
@@ -412,6 +417,9 @@ class IngestionService:
             self.vector_store.delete_document(principal.organization_id, document.id)
         except Exception:  # noqa: BLE001 - a store outage must not block a delete
             logger.warning("vector_delete_failed", document_id=str(document.id))
+        # Edges supported by this document go with it; relationships cascade from
+        # the chunk, and this removes the rows before that cascade happens.
+        GraphService(self.session).forget_document(principal.organization_id, document.id)
 
         # Deleting the document cascades to pages, chunks, jobs and permissions.
         self.session.delete(document)

@@ -23,6 +23,7 @@ from app.db.models.enums import (
     RoleName,
     SubjectType,
 )
+from app.db.models.graph import Entity, EntityAlias, Relationship
 from app.db.models.ingestion import Chunk, DocumentPage, IngestionJob
 from app.db.models.organization import Organization, slugify
 from app.db.models.role import Membership, Role
@@ -36,6 +37,9 @@ __all__ = [
     "Chunk",
     "Claim",
     "Conversation",
+    "Entity",
+    "EntityAlias",
+    "Relationship",
     "Message",
     "ChunkEmbedding",
     "Document",
