@@ -51,6 +51,14 @@ BANDS = ((1, 4, "low"), (5, 8, "medium"), (9, 12, "high"), (13, 16, "critical"))
 #: How far ahead an expiry counts as an upcoming risk.
 EXPIRY_HORIZON_DAYS = 60
 
+#: Attribute names as they are written in a sentence, for titles a person reads.
+ATTRIBUTE_LABELS = {
+    "contract_value": "contract value",
+    "penalty": "penalty",
+    "expiry_date": "expiry date",
+    "payment_terms": "payment terms",
+}
+
 
 @dataclass(frozen=True)
 class Evidence:
@@ -71,11 +79,27 @@ class DocumentFacts:
     ocr_pages: int = 0
     facts: tuple[Fact, ...] = ()
     contradiction_keys: frozenset[str] = frozenset()
+    #: Equipment tags named anywhere in the document, for the recurrence rule.
+    equipment: tuple[str, ...] = ()
+    #: (tag, page, sentence) for each tag, so a recurrence entry can quote the report.
+    equipment_mentions: tuple[tuple[str, int | None, str], ...] = ()
+    #: Whether the document says an incident's cause is still open, and the sentence.
+    unresolved_cause: bool = False
+    cause_quote: str = ""
+    cause_page: int | None = None
+    #: Whether an audit document says a finding is still open, and the sentence.
+    open_finding: bool = False
+    open_finding_quote: str = ""
+    open_finding_page: int | None = None
 
 
 @dataclass(frozen=True)
 class RiskItem:
     category: str
+    #: "risk" is something that could hurt; "coverage" is a warning about the register's
+    #: own blind spots. They are kept apart because they are read differently: one is
+    #: worked on, the other tells you the register is not seeing everything.
+    nature: str
     code: str
     title: str
     severity: int
@@ -83,6 +107,9 @@ class RiskItem:
     rationale: str
     evidence: tuple[Evidence, ...]
     subject: str | None = None
+    #: Extra part of the key when two entries share a category, code and subject: two
+    #: different figures contradicted on the same contract are two entries, not one.
+    discriminator: str | None = None
 
     @property
     def score(self) -> int:
@@ -98,7 +125,10 @@ class RiskItem:
     @property
     def key(self) -> str:
         """Stable identity, so a review survives a re-run of the register."""
-        return f"{self.category}:{self.code}:{(self.subject or '').lower()}"
+        parts = [self.category, self.code, (self.subject or "").lower()]
+        if self.discriminator:
+            parts.append(self.discriminator.lower())
+        return ":".join(parts)
 
 
 @dataclass
@@ -137,6 +167,18 @@ def _evidence(fact: Fact, titles: dict[uuid.UUID | None, str]) -> Evidence:
     )
 
 
+def _mention(document: DocumentFacts, tag: str) -> tuple[int | None, str]:
+    """The page and sentence that named this equipment in this document.
+
+    ``None`` and an empty quote when the caller supplied the tag without a sentence:
+    the entry still cites the document, and it does not invent a page for it.
+    """
+    for mention_tag, page, sentence in document.equipment_mentions:
+        if mention_tag == tag:
+            return page, sentence
+    return None, ""
+
+
 def _facts(documents: tuple[DocumentFacts, ...], attribute: str) -> list[Fact]:
     return [
         fact for document in documents for fact in document.facts if fact.attribute == attribute
@@ -157,6 +199,11 @@ def build_register(
     register.documents_without_facts = sum(1 for document in documents if not document.facts)
 
     def add(item: RiskItem) -> None:
+        # The table is unique on (organization, key), so a build that emits the same key
+        # twice would fail at insert with a constraint error instead of a register. A
+        # merge belongs in the rule; this is the guard that says so.
+        if any(existing.key == item.key for existing in register.items):
+            raise ValueError(f"two rules produced the same key: {item.key}")
         register.items.append(item)
 
     def skip(code: str, reason: str) -> None:
@@ -171,6 +218,7 @@ def build_register(
             add(
                 RiskItem(
                     category="contractual",
+                    nature="risk",
                     code="penalty_exposure",
                     title=f"Penalty exposure stated for {subject}",
                     severity=3,
@@ -199,6 +247,7 @@ def build_register(
             add(
                 RiskItem(
                     category="contractual",
+                    nature="risk",
                     code="contract_expired",
                     title=f"Contract expired on {fact.value}",
                     severity=4,
@@ -216,6 +265,7 @@ def build_register(
             add(
                 RiskItem(
                     category="contractual",
+                    nature="risk",
                     code="contract_expiring",
                     title=f"Contract expires on {fact.value}",
                     severity=3,
@@ -233,141 +283,219 @@ def build_register(
         skip("contract_expiry", "no sentence stated an expiry date")
 
     # 3. contractual - two documents disagree on a figure.
+    #
+    # Three documents stating three different penalties for one contract are one
+    # disagreement with three statements behind it, not three risks. They are grouped by
+    # (subject, attribute) and merged, which is also what keeps the entry's key unique.
+    disagreements: dict[tuple[str, str], list[Contradiction]] = {}
     for contradiction in contradictions:
         if contradiction.severity != "high":
             continue
+        # Grouped on the lowered subject because the key is lowered: two spellings of the
+        # same contract are one disagreement, not two entries with the same key.
+        disagreements.setdefault(
+            (contradiction.subject.lower(), contradiction.attribute), []
+        ).append(contradiction)
+    for (_lowered, attribute), group in sorted(disagreements.items()):
+        subject = group[0].subject
+        statements: list[Evidence] = []
+        for contradiction in group:
+            for side in (contradiction.left, contradiction.right):
+                entry = _evidence(side, titles)
+                if entry not in statements:
+                    statements.append(entry)
         add(
             RiskItem(
                 category="contractual",
+                nature="risk",
                 code="contradictory_terms",
                 title=(
-                    f"Two documents disagree on the {contradiction.attribute} for "
-                    f"{contradiction.subject}"
+                    "Two documents disagree on the "
+                    f"{ATTRIBUTE_LABELS.get(attribute, attribute.replace('_', ' '))} for {subject}"
                 ),
                 severity=4,
                 likelihood=3,
                 rationale=(
-                    "The same figure is stated with two different values. Severity 4 because "
-                    "an unresolvable figure is a contractual exposure either way; likelihood "
-                    "3 because the disagreement is proven, not suspected."
+                    "The same "
+                    f"{ATTRIBUTE_LABELS.get(attribute, attribute.replace('_', ' '))} is stated "
+                    f"with {len(statements)} different values. "
+                    "Severity 4 because an unresolvable figure is a contractual exposure "
+                    "either way; likelihood 3 because the disagreement is proven, not "
+                    "suspected."
                 ),
-                evidence=(
-                    _evidence(contradiction.left, titles),
-                    _evidence(contradiction.right, titles),
-                ),
-                subject=contradiction.subject,
+                evidence=tuple(statements),
+                subject=subject,
+                discriminator=attribute,
             )
         )
 
-    # 4. safety - an incident report describes an equipment incident.
+    # 4. safety - a fault that repeats, not the existence of an incident report.
+    #
+    # One closed incident is history. The same equipment appearing in two incident
+    # reports is a fault that was not fixed, which is the thing worth a risk entry. A
+    # report that says the cause is still being investigated is a second signal: an
+    # incident nobody has explained yet.
     incidents = [document for document in documents if "incident" in document.document_type]
-    if incidents:
-        for document in incidents:
-            add(
-                RiskItem(
-                    category="safety",
-                    code="incident_recorded",
-                    title=f"Incident recorded in {document.title or 'an incident report'}",
-                    severity=4,
-                    likelihood=2,
-                    rationale=(
-                        "An incident report is in the library. Severity 4 because a recorded "
-                        "incident means harm or near-harm occurred; likelihood 2 because the "
-                        "evidence is that it happened once, not that it recurs."
-                    ),
-                    evidence=(
-                        Evidence(
-                            document_id=document.document_id,
-                            document_title=document.title,
-                            page=1,
-                            quote=(document.facts[0].quote if document.facts else document.title),
-                        ),
-                    ),
-                )
-            )
-    else:
-        skip("incident_recorded", "no incident report in the library")
+    equipment: dict[str, list[DocumentFacts]] = {}
+    unresolved: list[DocumentFacts] = []
+    for document in incidents:
+        for tag in document.equipment:
+            equipment.setdefault(tag, []).append(document)
+        if document.unresolved_cause:
+            unresolved.append(document)
 
-    # 5. compliance - an audit document is present.
-    audits = [document for document in documents if "audit" in document.document_type]
-    if audits:
-        for document in audits:
-            add(
-                RiskItem(
-                    category="compliance",
-                    code="audit_finding",
-                    title=f"Audit material in {document.title or 'an audit report'}",
-                    severity=3,
-                    likelihood=2,
-                    rationale=(
-                        "An audit document is in the library. Severity 3 because audit findings "
-                        "usually require action; likelihood 2 because the presence of an audit "
-                        "is not itself a finding."
-                    ),
-                    evidence=(
-                        Evidence(
-                            document_id=document.document_id,
-                            document_title=document.title,
-                            page=1,
-                            quote=(document.facts[0].quote if document.facts else document.title),
-                        ),
-                    ),
-                )
-            )
-    else:
-        skip("audit_finding", "no audit document in the library")
-
-    # 6. financial - a contract value is stated, so there is money at stake.
-    values = _facts(documents, "contract_value")
-    if values:
-        for subject in sorted({fact.subject for fact in values}):
-            evidence = [_evidence(fact, titles) for fact in values if fact.subject == subject]
-            add(
-                RiskItem(
-                    category="financial",
-                    code="value_at_stake",
-                    title=f"Contract value stated for {subject}",
-                    severity=2,
-                    likelihood=3,
-                    rationale=(
-                        "A contract value is written down. Severity 2 because value at stake is "
-                        "not itself a loss; likelihood 3 because the exposure exists for the "
-                        "life of the contract."
-                    ),
-                    evidence=tuple(evidence),
-                    subject=subject,
-                )
-            )
-    else:
-        skip("value_at_stake", "no sentence stated a contract value")
-
-    # 7. operational - payment terms are the only operational signal the facts carry.
-    terms = _facts(documents, "payment_terms")
-    if terms:
+    safety_risks = 0
+    for tag in sorted(equipment):
+        documents_for_tag = equipment[tag]
+        if len(documents_for_tag) < 2:
+            continue
+        safety_risks += 1
         add(
             RiskItem(
-                category="operational",
-                code="payment_terms",
-                title="Payment terms stated",
-                severity=2,
-                likelihood=2,
+                category="safety",
+                nature="risk",
+                code="recurring_equipment_fault",
+                title=f"{tag} appears in {len(documents_for_tag)} incident reports",
+                severity=4,
+                likelihood=3,
                 rationale=(
-                    "Payment terms are written down. Severity 2 because terms affect cash "
-                    "flow rather than obligations; likelihood 2 because the terms are fixed "
-                    "and known."
+                    f"The same equipment is named in {len(documents_for_tag)} separate "
+                    "incident reports. Severity 4 because a repeated equipment fault means "
+                    "harm or near-harm recurs; likelihood 3 because recurrence is evidence "
+                    "that the cause was not addressed."
                 ),
-                evidence=tuple(_evidence(fact, titles) for fact in terms),
+                evidence=tuple(
+                    Evidence(
+                        document_id=document.document_id,
+                        document_title=document.title,
+                        page=mention[0],
+                        quote=mention[1],
+                    )
+                    for document in documents_for_tag
+                    for mention in (_mention(document, tag),)
+                ),
+                subject=tag,
             )
         )
-    else:
-        skip("payment_terms", "no sentence stated payment terms")
+    for document in unresolved:
+        safety_risks += 1
+        add(
+            RiskItem(
+                category="safety",
+                nature="risk",
+                code="unresolved_cause",
+                title=f"Cause not established in {document.title}",
+                severity=3,
+                likelihood=3,
+                rationale=(
+                    "The report states that the cause is not yet established. Severity 3 "
+                    "because an unexplained incident can repeat; likelihood 3 because the "
+                    "document itself says the question is open."
+                ),
+                evidence=(
+                    Evidence(
+                        document_id=document.document_id,
+                        document_title=document.title,
+                        page=document.cause_page,
+                        quote=document.cause_quote or document.title,
+                    ),
+                ),
+            )
+        )
+    if not safety_risks:
+        skip(
+            "safety",
+            "no recurring equipment and no incident with an open cause: a single closed "
+            "incident is history, not a risk",
+        )
 
-    # 8. documentary - documents that produced nothing the register could read.
+    # 5. compliance - a finding that is still open, not the existence of an audit.
+    open_findings = [
+        document
+        for document in documents
+        if document.document_type == "audit_report" and document.open_finding
+    ]
+    for document in open_findings:
+        add(
+            RiskItem(
+                category="compliance",
+                nature="risk",
+                code="open_audit_finding",
+                title=f"Open audit finding in {document.title}",
+                severity=3,
+                likelihood=3,
+                rationale=(
+                    "The audit document states a finding that is not closed. Severity 3 "
+                    "because an open finding is a known control gap; likelihood 3 because "
+                    "the document says it is still open."
+                ),
+                evidence=(
+                    Evidence(
+                        document_id=document.document_id,
+                        document_title=document.title,
+                        page=document.open_finding_page,
+                        quote=document.open_finding_quote or document.title,
+                    ),
+                ),
+            )
+        )
+    if not open_findings:
+        skip(
+            "open_audit_finding",
+            "no audit document states an open finding: audit material alone is not a risk",
+        )
+
+    # 6. financial - an amount that is out of line with the rest of the corpus.
+    #
+    # The presence of a number is not exposure. A contract value far above the median of
+    # the values this library states is: it is the one that would hurt if it went wrong.
+    values = _facts(documents, "contract_value")
+    amounts: list[tuple[float, Fact]] = []
+    for fact in values:
+        try:
+            amounts.append((float(fact.value.split(" ")[0]), fact))
+        except (ValueError, IndexError):  # pragma: no cover - values are normalised
+            continue
+    if len(amounts) >= 3:
+        ordered = sorted(amount for amount, _ in amounts)
+        median = ordered[len(ordered) // 2]
+        for amount, fact in amounts:
+            if median > 0 and amount > 2 * median:
+                add(
+                    RiskItem(
+                        category="financial",
+                        nature="risk",
+                        code="value_outlier",
+                        title=f"Contract value {amount:,.0f} is more than twice the median",
+                        severity=3,
+                        likelihood=2,
+                        rationale=(
+                            f"The stated value is {amount:,.0f}, more than twice the median of "
+                            f"the {len(amounts)} values this library states ({median:,.0f}). "
+                            "Severity 3 because concentration in one contract is exposure; "
+                            "likelihood 2 because a large value is not itself a loss."
+                        ),
+                        evidence=(_evidence(fact, titles),),
+                        subject=fact.subject,
+                    )
+                )
+    else:
+        skip(
+            "value_outlier",
+            f"{len(amounts)} contract value(s) stated: an outlier needs at least three to "
+            "mean anything",
+        )
+
+    # 7. coverage - documents that produced nothing the register could read.
+    #
+    # This is a warning about the register's blind spots, not a contract risk, so it is
+    # marked nature="coverage" and read separately from the risks.
     unread = [document for document in documents if not document.facts]
     if unread:
         add(
             RiskItem(
                 category="documentary",
+                nature="coverage",
                 code="no_readable_facts",
                 title=f"{len(unread)} document(s) produced no facts the register could read",
                 severity=2,

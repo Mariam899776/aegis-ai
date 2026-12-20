@@ -452,13 +452,19 @@ A run answers, abstains or waits. It never returns empty text as an answer: `sta
 | Method | Path | Purpose |
 | --- | --- | --- |
 | POST | `/risks/register` | Recompute the register from the organization's documents |
-| GET | `/risks` | List risks, newest score first, filterable by status, band and category |
+| GET | `/risks` | List risks, highest score first, filterable by status, band, category and `nature` (`risk` or `coverage`) |
 | GET | `/risks/{id}` | One risk with its formula inputs and the sentences behind it |
 | POST | `/risks/{id}/review` | `start_review`, `accept`, `dismiss`, `mitigate`, `reopen` |
 
 `POST /risks/register` is idempotent by key: recomputing refreshes the score and the
-evidence and leaves the review alone. The response reports the bands, the number of
-documents that produced no facts, and which rules found nothing.
+evidence and leaves the review alone. The response reports `risks` and `coverage`
+separately, the bands, the number of documents that produced no facts, and which rules
+found nothing.
+
+Every entry carries `nature`. `risk` is something that could hurt; `coverage` is a warning
+about the register's own blind spots, such as a document that produced no facts. They are
+stored in the same table and read apart, because a library the register could not read is
+not a library with contract problems.
 
 ---
 

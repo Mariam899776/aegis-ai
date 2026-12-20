@@ -31,6 +31,7 @@ def _out(row: RiskItem) -> RiskOut:
     return RiskOut(
         id=row.id,
         category=row.category,
+        nature=row.nature,
         code=row.code,
         subject=row.subject,
         title=row.title,
@@ -56,8 +57,11 @@ def build_register(
     session: Session = Depends(get_session),
 ) -> BuildOut:
     result = _service(request, session).build(principal)
+    coverage = sum(1 for item in result.register.items if item.nature == "coverage")
     return BuildOut(
         items=len(result.register.items),
+        risks=len(result.register.items) - coverage,
+        coverage=coverage,
         created=result.created,
         updated=result.updated,
         bands=result.register.by_band(),
@@ -73,6 +77,7 @@ def list_risks(
     status: str | None = Query(default=None),
     band: str | None = Query(default=None),
     category: str | None = Query(default=None),
+    nature: str | None = Query(default=None, description="risk or coverage"),
     principal: Principal = Depends(require_permissions("risks:read")),
     session: Session = Depends(get_session),
 ) -> list[RiskOut]:
@@ -81,6 +86,7 @@ def list_risks(
         status=RiskStatus(status) if status else None,
         band=band,
         category=category,
+        nature=nature,
     )
     return [_out(row) for row in rows]
 

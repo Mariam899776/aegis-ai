@@ -13,6 +13,7 @@ import { AgentPage } from "@/pages/agent";
 import { GraphPage } from "@/pages/graph";
 import { ProcessingPage } from "@/pages/processing";
 import { RetrievalPage } from "@/pages/retrieval";
+import { RisksPage } from "@/pages/risks";
 import { UploadPage } from "@/pages/upload";
 import { LoginPage } from "@/pages/login";
 import { NotFoundPage } from "@/pages/not-found";
@@ -43,6 +44,7 @@ const IMPLEMENTED: Record<string, React.ReactElement> = {
   "/chat": <ChatPage />,
   "/evidence": <EvidencePage />,
   "/graph": <GraphPage />,
+  "/risks": <RisksPage />,
   "/agent": <AgentPage />,
 };
 

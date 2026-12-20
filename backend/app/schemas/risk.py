@@ -21,6 +21,7 @@ class RiskOut(BaseModel):
 
     id: uuid.UUID
     category: str
+    nature: str
     code: str
     subject: str | None
     title: str
@@ -40,6 +41,8 @@ class RiskOut(BaseModel):
 
 class BuildOut(BaseModel):
     items: int
+    risks: int
+    coverage: int
     created: int
     updated: int
     bands: dict[str, int]

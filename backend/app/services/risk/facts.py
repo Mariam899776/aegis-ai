@@ -46,6 +46,30 @@ SUBJECT_PATTERNS = (
     re.compile(r"\b([A-Z]{2,4}(?:-[A-Z])?-\d{4}-\d{3})\b"),
 )
 
+#: Equipment tags such as FL-12 or CV-304, but not a document reference like INC-2025-023.
+EQUIPMENT = re.compile(r"\b([A-Z]{2,3}-\d{2,3})\b(?!-\d)")
+
+#: Phrases that say an incident's cause is still open. Stated rather than inferred.
+UNRESOLVED_CAUSE = (
+    "cause not established",
+    "cause has not been established",
+    "root cause not",
+    "cause unknown",
+    "not yet determined",
+    "under investigation",
+    "remains under investigation",
+)
+
+#: Phrases that say an audit finding is still open.
+OPEN_FINDING = (
+    "remains open",
+    "not yet closed",
+    "still open",
+    "open finding",
+    "not been closed",
+    "overdue",
+)
+
 MONEY = re.compile(r"\b(EGP|USD|EUR)\s?([\d,]{3,})(?:\.(\d{1,2}))?\b")
 PERCENT = re.compile(r"\b(\d{1,3}(?:\.\d+)?)\s?%")
 DAYS = re.compile(r"\b(\d{1,3})\s+(?:calendar\s+|business\s+)?days\b", re.IGNORECASE)
@@ -90,6 +114,42 @@ def sentences(text: str) -> list[str]:
     """Split on sentence ends after reflowing line wraps, as the graph extraction does."""
     reflowed = " ".join(line.strip() for line in text.splitlines() if line.strip())
     return [part.strip() for part in re.split(r"(?<=[.!?])\s+", reflowed) if part.strip()]
+
+
+def equipment_tags(text: str) -> tuple[str, ...]:
+    """Equipment identifiers in the text, in order of first appearance."""
+    seen: list[str] = []
+    for match in EQUIPMENT.finditer(text):
+        tag = match.group(1)
+        if tag not in seen:
+            seen.append(tag)
+    return tuple(seen)
+
+
+def equipment_mentions(text: str) -> tuple[tuple[str, str], ...]:
+    """Each equipment identifier with the sentence that names it.
+
+    The sentence is kept so a recurrence finding can quote the report that named the
+    equipment. Without it the entry would cite a document and a made-up page.
+    """
+    found: dict[str, str] = {}
+    for sentence in sentences(text):
+        for match in EQUIPMENT.finditer(sentence):
+            found.setdefault(match.group(1), sentence)
+    return tuple(found.items())
+
+
+def phrase_evidence(text: str, phrases: tuple[str, ...]) -> tuple[bool, str]:
+    """Whether one of the phrases appears, and the sentence that contains it.
+
+    The sentence is returned so the risk entry can quote it: a marker without its
+    sentence is the same failure as a citation without a page.
+    """
+    for sentence in sentences(text):
+        sentence_lower = sentence.lower()
+        if any(phrase in sentence_lower for phrase in phrases):
+            return True, sentence
+    return False, ""
 
 
 def _subject(sentence: str) -> str | None:

@@ -25,7 +25,14 @@ from app.db.models import Chunk, Document, RiskItem
 from app.db.models.enums import RiskStatus
 from app.services import audit
 from app.services.risk.contradictions import Contradiction, find_contradictions
-from app.services.risk.facts import SUBJECT_PATTERNS, extract_facts
+from app.services.risk.facts import (
+    OPEN_FINDING,
+    SUBJECT_PATTERNS,
+    UNRESOLVED_CAUSE,
+    equipment_mentions,
+    extract_facts,
+    phrase_evidence,
+)
 from app.services.risk.register import DocumentFacts, Register, build_register
 from app.services.tenancy.service import Principal
 
@@ -41,6 +48,19 @@ TRANSITIONS: dict[str, dict[RiskStatus, RiskStatus]] = {
     },
     "reopen": {RiskStatus.DISMISSED: RiskStatus.OPEN, RiskStatus.MITIGATED: RiskStatus.OPEN},
 }
+
+
+def phrase_page(chunks: list[Chunk], phrases: tuple[str, ...]) -> int | None:
+    """The page of the chunk whose sentence matched a phrase.
+
+    ``phrase_evidence`` returns the sentence, not its page. Rather than guess page 1,
+    the sentence is located again in the chunks, each of which knows its own page.
+    """
+    for chunk in chunks:
+        found, _ = phrase_evidence(chunk.content, phrases)
+        if found:
+            return chunk.page_from
+    return None
 
 
 @dataclass
@@ -81,7 +101,10 @@ class RiskService:
                     reference = match.group(1).strip()
                     break
             facts = []
+            mentions: dict[str, tuple[int | None, str]] = {}
             for chunk in chunks:
+                for tag, sentence in equipment_mentions(chunk.content):
+                    mentions.setdefault(tag, (chunk.page_from, sentence))
                 for item in extract_facts(chunk.content, default_subject=reference):
                     facts.append(
                         type(item)(
@@ -95,16 +118,39 @@ class RiskService:
                         )
                     )
             extra = document.extra or {}
+            document_type = (
+                document.document_type.value
+                if hasattr(document.document_type, "value")
+                else str(document.document_type)
+            )
+            unresolved, cause_quote = (
+                phrase_evidence(text, UNRESOLVED_CAUSE)
+                if "incident" in document_type
+                else (False, "")
+            )
+            open_finding, finding_quote = (
+                phrase_evidence(text, OPEN_FINDING)
+                if document_type == "audit_report"
+                else (False, "")
+            )
             collected.append(
                 DocumentFacts(
                     document_id=document.id,
                     title=document.title or document.filename,
-                    document_type=document.document_type.value
-                    if hasattr(document.document_type, "value")
-                    else str(document.document_type),
+                    document_type=document_type,
                     page_count=document.page_count or 0,
                     ocr_pages=int(extra.get("ocr_pages") or 0),
                     facts=tuple(facts),
+                    equipment=tuple(mentions),
+                    equipment_mentions=tuple(
+                        (tag, page, sentence) for tag, (page, sentence) in mentions.items()
+                    ),
+                    unresolved_cause=unresolved,
+                    cause_quote=cause_quote,
+                    cause_page=phrase_page(chunks, UNRESOLVED_CAUSE) if unresolved else None,
+                    open_finding=open_finding,
+                    open_finding_quote=finding_quote,
+                    open_finding_page=(phrase_page(chunks, OPEN_FINDING) if open_finding else None),
                 )
             )
         return tuple(collected)
@@ -140,6 +186,7 @@ class RiskService:
                         organization_id=principal.organization_id,
                         key=item.key,
                         category=item.category,
+                        nature=item.nature,
                         code=item.code,
                         subject=item.subject,
                         title=item.title,
@@ -156,6 +203,7 @@ class RiskService:
                 )
                 created += 1
             else:
+                row.nature = item.nature
                 row.title = item.title
                 row.severity = item.severity
                 row.likelihood = item.likelihood
@@ -178,6 +226,7 @@ class RiskService:
                 "documents": register.documents_seen,
                 "documents_without_facts": register.documents_without_facts,
                 "items": len(register.items),
+                "coverage": sum(1 for item in register.items if item.nature == "coverage"),
                 "created": created,
                 "updated": updated,
                 "bands": register.by_band(),
@@ -196,6 +245,7 @@ class RiskService:
         status: RiskStatus | None = None,
         band: str | None = None,
         category: str | None = None,
+        nature: str | None = None,
     ) -> list[RiskItem]:
         statement = (
             select(RiskItem)
@@ -208,6 +258,8 @@ class RiskService:
             statement = statement.where(RiskItem.band == band)
         if category is not None:
             statement = statement.where(RiskItem.category == category)
+        if nature is not None:
+            statement = statement.where(RiskItem.nature == nature)
         return list(self.session.execute(statement).scalars())
 
     def get(self, principal: Principal, risk_id: uuid.UUID) -> RiskItem:

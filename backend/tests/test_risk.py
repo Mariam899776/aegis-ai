@@ -143,6 +143,9 @@ def document(
     *,
     facts=(),
     document_id=None,
+    equipment=(),
+    unresolved_cause: bool = False,
+    open_finding: bool = False,
 ) -> DocumentFacts:
     return DocumentFacts(
         document_id=document_id or uuid.uuid4(),
@@ -150,6 +153,11 @@ def document(
         document_type=document_type,
         page_count=1,
         facts=tuple(facts),
+        equipment=tuple(equipment),
+        unresolved_cause=unresolved_cause,
+        cause_quote="the cause is not yet determined" if unresolved_cause else "",
+        open_finding=open_finding,
+        open_finding_quote="the finding remains open" if open_finding else "",
     )
 
 
@@ -220,6 +228,87 @@ def test_an_expiry_far_away_is_not_a_risk() -> None:
     assert not [item for item in register.items if item.code.startswith("contract_expir")]
 
 
+def test_one_closed_incident_is_history_not_a_risk() -> None:
+    """A library that has ever had an incident must not sit permanently at medium."""
+    register = build_register(
+        (document("Incident 023", "incident_report", equipment=("FL-12",)),), [], today=TODAY
+    )
+    assert not [item for item in register.items if item.category == "safety"]
+    assert any(entry["code"] == "safety" for entry in register.skipped)
+
+
+def test_the_same_equipment_in_two_incidents_is_a_safety_risk() -> None:
+    register = build_register(
+        (
+            document("Incident 017", "incident_report", equipment=("CV-304",)),
+            document("Incident 040", "incident_report", equipment=("CV-304",)),
+        ),
+        [],
+        today=TODAY,
+    )
+    items = [item for item in register.items if item.code == "recurring_equipment_fault"]
+    assert len(items) == 1
+    assert items[0].subject == "CV-304"
+    assert items[0].severity == 4 and items[0].band == "high"
+    assert len(items[0].evidence) == 2
+
+
+def test_an_incident_with_an_open_cause_is_a_risk() -> None:
+    register = build_register(
+        (document("Incident 031", "incident_report", unresolved_cause=True),), [], today=TODAY
+    )
+    items = [item for item in register.items if item.code == "unresolved_cause"]
+    assert len(items) == 1
+    assert items[0].evidence[0].quote
+
+
+def test_audit_material_alone_is_not_a_compliance_risk_but_an_open_finding_is() -> None:
+    quiet = build_register((document("Audit Q4", "audit_report"),), [], today=TODAY)
+    assert not [item for item in quiet.items if item.category == "compliance"]
+    assert any(entry["code"] == "open_audit_finding" for entry in quiet.skipped)
+
+    loud = build_register(
+        (document("Audit Q4", "audit_report", open_finding=True),), [], today=TODAY
+    )
+    items = [item for item in loud.items if item.code == "open_audit_finding"]
+    assert len(items) == 1
+    assert items[0].evidence[0].quote
+
+
+def test_a_contract_value_out_of_line_with_the_corpus_is_a_financial_risk() -> None:
+    values = (
+        contract_facts("The contract value is EGP 100,000 for NW-C-2025-014."),
+        contract_facts("The contract value is EGP 120,000 for NW-C-2025-015."),
+        contract_facts("The contract value is EGP 900,000 for NW-C-2025-016."),
+    )
+    register = build_register(
+        tuple(
+            document(f"Contract {index}", "contract", facts=facts)
+            for index, facts in enumerate(values)
+        ),
+        [],
+        today=TODAY,
+    )
+    outliers = [item for item in register.items if item.code == "value_outlier"]
+    assert len(outliers) == 1
+    assert "900,000" in outliers[0].title
+
+
+def test_a_stated_contract_value_alone_is_not_a_financial_risk() -> None:
+    facts = contract_facts("The contract value is EGP 100,000 for NW-C-2025-014.")
+    register = build_register((document("Contract", "contract", facts=facts),), [], today=TODAY)
+    assert not [item for item in register.items if item.category == "financial"]
+    assert any(entry["code"] == "value_outlier" for entry in register.skipped)
+
+
+def test_the_coverage_warning_is_marked_as_coverage_not_a_contract_risk() -> None:
+    register = build_register((document("A memo with no figures"),), [], today=TODAY)
+    coverage = [item for item in register.items if item.nature == "coverage"]
+    assert len(coverage) == 1
+    assert coverage[0].category == "documentary"
+    assert all(item.nature == "risk" for item in register.items if item is not coverage[0])
+
+
 def test_a_contradiction_becomes_a_contractual_risk_with_both_sentences() -> None:
     left = fact("The penalty for late delivery is EGP 250,000 under contract NW-C-2025-014.", DOC_A)
     right = fact(
@@ -239,6 +328,83 @@ def test_a_contradiction_becomes_a_contractual_risk_with_both_sentences() -> Non
     assert items[0].severity == 4 and items[0].band == "high"
     assert len(items[0].evidence) == 2
     assert {item.document_title for item in items[0].evidence} == {"Contract A", "Contract B"}
+
+
+def test_three_documents_disagreeing_on_one_figure_are_one_risk_with_three_statements() -> None:
+    """Merging by (subject, attribute) is also what keeps the entry's key unique."""
+    values = ("250,000", "150,000", "310,000")
+    facts = [
+        entry
+        for value in values
+        for entry in fact(
+            f"The penalty for late delivery is EGP {value} under contract NW-C-2025-014.",
+            uuid.uuid4(),
+            subject="NW-C-2025-014",
+        )
+    ]
+    register = build_register(
+        tuple(
+            document(f"Contract {index}", "contract", facts=[entry])
+            for index, entry in enumerate(facts)
+        ),
+        find_contradictions(facts),
+        today=TODAY,
+    )
+    items = [item for item in register.items if item.code == "contradictory_terms"]
+    assert len(items) == 1
+    assert len(items[0].evidence) == 3
+    keys = [item.key for item in register.items]
+    assert len(keys) == len(set(keys))
+
+
+def test_two_spellings_of_one_subject_are_one_disagreement_not_two_entries() -> None:
+    left = fact(
+        "The penalty for late delivery is EGP 250,000 under contract NW-C-2025-014.",
+        uuid.uuid4(),
+        subject="Northwind Industrial Group",
+    )
+    right = fact(
+        "The penalty for late delivery is EGP 150,000 under contract NW-C-2025-014.",
+        uuid.uuid4(),
+        subject="northwind industrial group",
+    )
+    documents = (
+        document("Contract A", "contract", facts=left),
+        document("Contract B", "contract", facts=right),
+    )
+    register = build_register(documents, find_contradictions(left + right), today=TODAY)
+    items = [item for item in register.items if item.code == "contradictory_terms"]
+    assert len(items) == 1
+
+
+def test_two_figures_contradicted_on_one_contract_are_two_entries_with_two_keys() -> None:
+    money = [
+        entry
+        for value in ("250,000", "150,000")
+        for entry in fact(
+            f"The penalty for late delivery is EGP {value} under contract NW-C-2025-014.",
+            uuid.uuid4(),
+            subject="NW-C-2025-014",
+        )
+    ]
+    days = [
+        entry
+        for value in ("30 days", "45 days")
+        for entry in fact(
+            f"Payment is due within {value} under contract NW-C-2025-014.",
+            uuid.uuid4(),
+            subject="NW-C-2025-014",
+        )
+    ]
+    documents = tuple(
+        document(f"Document {index}", "contract", facts=[entry])
+        for index, entry in enumerate(money + days)
+    )
+    register = build_register(documents, find_contradictions(money + days), today=TODAY)
+    items = [item for item in register.items if item.code == "contradictory_terms"]
+    assert len(items) >= 1
+    keys = [item.key for item in register.items]
+    assert len(keys) == len(set(keys))
 
 
 def test_the_register_is_deterministic_and_ordered_by_score() -> None:
@@ -271,6 +437,44 @@ def test_every_risk_cites_evidence() -> None:
     for item in register.items:
         assert item.evidence, f"{item.code} has no evidence"
         assert all(entry.quote for entry in item.evidence), item.code
+
+
+def test_a_recurring_fault_cites_the_sentence_and_page_that_named_the_equipment() -> None:
+    def incident(title: str, page: int, sentence: str) -> DocumentFacts:
+        return DocumentFacts(
+            document_id=uuid.uuid4(),
+            title=title,
+            document_type="incident_report",
+            page_count=3,
+            equipment=("CV-304",),
+            equipment_mentions=(("CV-304", page, sentence),),
+        )
+
+    register = build_register(
+        (
+            incident("Incident 017", 2, "The CV-304 conveyor belt jammed on 14 March."),
+            incident("Incident 040", 1, "Conveyor CV-304 stopped again on 2 June."),
+        ),
+        [],
+        today=TODAY,
+    )
+    item = [item for item in register.items if item.code == "recurring_equipment_fault"][0]
+    assert {entry.page for entry in item.evidence} == {2, 1}
+    assert all("CV-304" in entry.quote for entry in item.evidence)
+
+
+def test_a_recurrence_without_a_sentence_does_not_invent_a_page() -> None:
+    """A tag with no sentence behind it still cites the document, and no page it lacks."""
+    documents = (
+        document("Incident 017", "incident_report", equipment=("CV-304",)),
+        document("Incident 040", "incident_report", equipment=("CV-304",)),
+    )
+    item = [
+        item
+        for item in build_register(documents, [], today=TODAY).items
+        if item.code == "recurring_equipment_fault"
+    ][0]
+    assert all(entry.page is None for entry in item.evidence)
 
 
 # ------------------------------------------------------------- against the database
@@ -373,6 +577,26 @@ def test_a_review_is_recorded_and_an_impossible_transition_is_refused(
     assert len(entries) == 2
     assert entries[-1].details["from"] == "reviewing"
     assert entries[-1].details["to"] == "accepted"
+
+
+@pytest.mark.integration
+@requires_db
+def test_coverage_warnings_are_separated_from_risks_in_the_api(
+    api: TestClient, register_org, db: Session
+) -> None:
+    """A document the register cannot read is reported apart from the risks it found."""
+    owner = register_org()
+    upload(api, owner["headers"], CORPUS / "contract-alnoor-logistics-2025.pdf")
+    upload(api, owner["headers"], CORPUS / "supplier-letter-alnoor-ar.txt")
+    built = api.post("/api/v1/risks/register", headers=owner["headers"]).json()
+    assert built["coverage"] >= 1, built
+    assert built["risks"] == built["items"] - built["coverage"]
+
+    coverage = api.get("/api/v1/risks?nature=coverage", headers=owner["headers"]).json()
+    risks = api.get("/api/v1/risks?nature=risk", headers=owner["headers"]).json()
+    assert coverage and all(row["nature"] == "coverage" for row in coverage)
+    assert risks and all(row["nature"] == "risk" for row in risks)
+    assert {row["id"] for row in coverage}.isdisjoint({row["id"] for row in risks})
 
 
 @pytest.mark.integration

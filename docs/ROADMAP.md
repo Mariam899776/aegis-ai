@@ -634,11 +634,22 @@ evidence, and it is not yet the risk register.
 stated false-positive rate on the reviewed sample.
 
 **Status.** Built: deterministic facts (money, percentages, days, dates), contradiction
-pairing, the eight-category register with a documented formula, persistence with an
-idempotent rebuild, the review workflow with audited transitions, and the API. Not built:
-the frontend dashboard, project and supplier profiles, and NLI for prose. The NLI decision
-is with the user: a model ships only with measured precision and recall on a labelled
-sample, and with an abstain threshold.
+pairing, the register with a documented formula, persistence with an idempotent rebuild,
+the review workflow with audited transitions, the API, and the risk dashboard page.
+
+**Seven categories, not eight.** A review of the first formula found that three of the
+eight rules scored the presence of a document rather than a risk: an incident report in the
+library, audit material in the library, a stated contract value. Those are inventory facts.
+They were rewritten to score something that could hurt - the same equipment named in two
+incident reports, an incident whose cause is stated as unresolved, an audit finding that is
+still open, a contract value more than twice the median of the values the library states -
+and the supplier rule was deleted rather than kept as inventory. A document that produces
+no facts is still reported, marked `nature="coverage"` and read apart from the risks.
+
+Not built: project and supplier profiles, and NLI for prose. The NLI route is approved on
+one condition: a model ships only with measured per-class precision and recall on a
+labelled sample and an abstain threshold set from those numbers, or the gap is documented
+and left open.
 
 ---
 

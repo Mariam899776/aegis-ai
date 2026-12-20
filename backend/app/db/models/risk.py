@@ -27,6 +27,12 @@ class RiskItem(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
 
     key: Mapped[str] = mapped_column(String(200), nullable=False)
     category: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
+    #: "risk" or "coverage": a finding about the register's blind spots is stored in the
+    #: same table so it is not lost, and separated by this column so it is not read as
+    #: a contract risk.
+    nature: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="risk", server_default="risk", index=True
+    )
     code: Mapped[str] = mapped_column(String(60), nullable=False)
     subject: Mapped[str | None] = mapped_column(String(300), nullable=True)
     title: Mapped[str] = mapped_column(Text, nullable=False)
