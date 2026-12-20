@@ -82,7 +82,11 @@ class StructureAwareChunker(Chunker):
             nonlocal section_buffer, section_pages, section_index
             if not section_buffer:
                 return
-            parent_text = "\n\n".join(section_buffer)
+            # Single newlines are line wraps inside a paragraph, so the section is
+            # joined with them and not doubled: a doubled newline makes every
+            # wrapped line a paragraph, and a chunk cut at such a boundary ends
+            # mid-sentence. sentences() rejoins the wraps when quoting.
+            parent_text = "\n".join(section_buffer)
             parent_key = f"s{section_index}"
             section_index += 1
             page_from = min(section_pages)

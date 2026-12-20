@@ -182,8 +182,10 @@ def test_the_evidence_endpoint_returns_the_page_and_the_offsets(
     assert body["validated"] is True
     assert body["page"] == claim["page"]
     assert body["start"] >= 0 and body["end"] > body["start"]
-    # The offsets really do point at the quote.
-    assert body["page_text"][body["start"] : body["end"]] == body["quote"]
+    # The offsets really do point at the quote. Whitespace is compared loosely
+    # because the page wraps lines and the quote does not.
+    slice_ = " ".join(body["page_text"][body["start"] : body["end"]].split())
+    assert slice_ == " ".join(body["quote"].split())
     assert claim["chunk_id"] in body["chunk_text"] or body["chunk_text"]
     assert body["quote"] in " ".join(body["chunk_text"].split())
 

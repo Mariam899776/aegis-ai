@@ -102,3 +102,24 @@ def test_semantic_chunking_needs_an_embedder() -> None:
 def test_unknown_strategy_is_refused() -> None:
     with pytest.raises(ValueError, match="Unknown chunking strategy"):
         build_chunker("magic")
+
+
+def test_a_chunk_does_not_end_mid_sentence() -> None:
+    """A wrapped line is not a boundary: cutting there truncates a citation."""
+    page = ParsedPage(
+        number=1,
+        text=(
+            "4.2 Delivery penalties\n"
+            "A late delivery is any consignment arriving more than two hours after the end of its\n"
+            "delivery window. The penalty for late delivery is 2% of the monthly contract value for\n"
+            "each full week of delay, capped at 15%. The supplier shall notify the client within\n"
+            "one working day of any delay."
+        ),
+    )
+    drafts = build_chunker("structure_aware").chunk(
+        [page], ChunkingConfig(max_chars=210, min_chars=20, overlap_chars=0)
+    )
+    bodies = [draft.content for draft in drafts if not draft.metadata.get("is_parent")]
+    assert bodies, "nothing chunked"
+    for body in bodies[:-1]:
+        assert body.rstrip().endswith((".", ":", ";")), body[-60:]
