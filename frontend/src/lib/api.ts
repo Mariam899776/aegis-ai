@@ -2,9 +2,13 @@
  * Typed API client.
  *
  * The backend answers every failure with `{error: {code, message, details,
- * request_id}}`; this client turns that into a single ApiError so callers never
- * have to guess a response shape. `requestId` is kept so a user-reported problem
- * can be matched to the server log line.
+ * request_id}}`; this client turns that into one ApiError so callers never guess
+ * a response shape. `requestId` is kept so a user-reported problem can be matched
+ * to the server log line.
+ *
+ * Auth: the access token is attached from the session store. A 401 triggers one
+ * refresh attempt and one retry; if that fails the session is cleared and the
+ * caller sees the original 401.
  */
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? "/api/v1").replace(/\/$/, "");
@@ -45,25 +49,63 @@ async function parseError(response: Response): Promise<ApiError> {
   });
 }
 
-export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, {
-    method: "GET",
-    headers: { Accept: "application/json" },
-    signal,
+interface SessionHooks {
+  getAccessToken: () => string | null;
+  refresh: () => Promise<boolean>;
+  onSessionLost: () => void;
+}
+
+let hooks: SessionHooks | null = null;
+
+export function configureSession(h: SessionHooks): void {
+  hooks = h;
+}
+
+interface RequestOptions {
+  method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+  body?: unknown;
+  signal?: AbortSignal;
+  /** Skip the Authorization header and the refresh retry (login, register). */
+  anonymous?: boolean;
+}
+
+async function send(path: string, options: RequestOptions, token: string | null): Promise<Response> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return fetch(`${API_BASE}${path}`, {
+    method: options.method ?? "GET",
+    headers,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    signal: options.signal,
   });
+}
+
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const token = options.anonymous ? null : (hooks?.getAccessToken() ?? null);
+  let response = await send(path, options, token);
+
+  if (response.status === 401 && !options.anonymous && hooks) {
+    const refreshed = await hooks.refresh();
+    if (refreshed) {
+      response = await send(path, options, hooks.getAccessToken());
+    } else {
+      hooks.onSessionLost();
+    }
+  }
+
   if (!response.ok) throw await parseError(response);
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 
-export async function apiPost<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify(body),
-    signal,
-  });
-  if (!response.ok) throw await parseError(response);
-  return (await response.json()) as T;
-}
+export const apiGet = <T>(path: string, signal?: AbortSignal) => apiRequest<T>(path, { signal });
+export const apiPost = <T>(path: string, body: unknown, anonymous = false) =>
+  apiRequest<T>(path, { method: "POST", body, anonymous });
+export const apiPatch = <T>(path: string, body: unknown) =>
+  apiRequest<T>(path, { method: "PATCH", body });
+export const apiPut = <T>(path: string, body: unknown) =>
+  apiRequest<T>(path, { method: "PUT", body });
+export const apiDelete = <T>(path: string) => apiRequest<T>(path, { method: "DELETE" });
 
 export { API_BASE };

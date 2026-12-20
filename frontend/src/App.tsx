@@ -2,10 +2,17 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Route, Routes } from "react-router-dom";
 
 import { AppShell } from "@/components/layout/app-shell";
+import { RequireAuth } from "@/components/require-auth";
+import { AuditPage } from "@/pages/audit";
 import { DashboardPage } from "@/pages/dashboard";
+import { LoginPage } from "@/pages/login";
 import { NotFoundPage } from "@/pages/not-found";
+import { OrganizationPage } from "@/pages/organization";
 import { PlannedPage } from "@/pages/planned";
-import { APP_ROUTES, AUTH_ROUTES } from "@/lib/routes";
+import { RegisterPage } from "@/pages/register";
+import { RolesPage } from "@/pages/roles";
+import { UsersPage } from "@/pages/users";
+import { APP_ROUTES } from "@/lib/routes";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -13,21 +20,41 @@ const queryClient = new QueryClient({
   },
 });
 
+/** Pages that exist today. Everything else renders its planned state. */
+const IMPLEMENTED: Record<string, React.ReactElement> = {
+  "/": <DashboardPage />,
+  "/users": <UsersPage />,
+  "/roles": <RolesPage />,
+  "/organization": <OrganizationPage />,
+  "/audit": <AuditPage />,
+};
+
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <AppShell>
-        <Routes>
-          <Route path="/" element={<DashboardPage />} />
-          {APP_ROUTES.filter((route) => route.path !== "/").map((route) => (
-            <Route key={route.path} path={route.path} element={<PlannedPage route={route} />} />
-          ))}
-          {AUTH_ROUTES.map((route) => (
-            <Route key={route.path} path={route.path} element={<PlannedPage route={route} />} />
-          ))}
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </AppShell>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route
+          path="*"
+          element={
+            <RequireAuth>
+              <AppShell>
+                <Routes>
+                  {APP_ROUTES.map((route) => (
+                    <Route
+                      key={route.path}
+                      path={route.path}
+                      element={IMPLEMENTED[route.path] ?? <PlannedPage route={route} />}
+                    />
+                  ))}
+                  <Route path="*" element={<NotFoundPage />} />
+                </Routes>
+              </AppShell>
+            </RequireAuth>
+          }
+        />
+      </Routes>
     </QueryClientProvider>
   );
 }

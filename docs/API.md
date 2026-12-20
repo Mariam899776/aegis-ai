@@ -102,7 +102,7 @@ are off.
 
 ---
 
-## Authentication - Milestone 2
+## Authentication - live (Milestone 2)
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -131,7 +131,7 @@ duplicate email on register.
 
 ---
 
-## Users, roles, organization - Milestone 2
+## Users, roles, organization - live (Milestone 2)
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -148,7 +148,10 @@ duplicate email on register.
 
 ---
 
-## Documents - Milestone 3
+## Documents - Milestone 3 (permission endpoints are live now)
+
+Implemented now: `GET /documents/{id}/permissions` and `PUT /documents/{id}/permissions`, which is
+what makes document-level access enforceable before upload exists.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -296,7 +299,7 @@ explorer can open the evidence for any edge.
 
 ---
 
-## Audit - Milestone 10
+## Audit - live, read-only (Milestone 2)
 
 | Method | Path | Purpose |
 | --- | --- | --- |

@@ -35,17 +35,27 @@ Status as of Milestone 1. Each row names where the control lives, and what verif
 | Configuration fails fast on a missing secret in production | **Implemented** | `app/core/config.py` | `tests/test_config.py::test_production_requires_a_jwt_secret` |
 | Database credentials never appear in responses | **Implemented** | `app/core/config.py` (`safe_url`) | `tests/test_system_info.py::test_database_credentials_are_never_exposed` |
 | CORS allowlist, explicit methods and headers | **Implemented** | `app/main.py` | reviewed; test added in Milestone 10 |
-| Argon2id password hashing | Milestone 2 | `app/services/auth` | planned |
-| JWT with refresh rotation and family revocation | Milestone 2 | `app/services/auth` | planned |
-| Login rate limiting and lockout | Milestone 2 | `app/services/auth` | planned |
-| RBAC enforced at the service boundary | Milestone 2 | `app/api/deps.py` | planned |
-| Tenant isolation on every query | Milestone 2 | repository base | planned (isolation suite) |
-| Document-level permissions | Milestone 3 | `app/db/repositories/documents.py` | planned |
+| Argon2id password hashing (64 MiB, 3 passes) | **Implemented** | `app/services/auth/passwords.py` | `tests/test_passwords.py` |
+| JWT with refresh rotation and family revocation | **Implemented** | `app/services/auth/tokens.py`, `service.py` | `tests/test_auth_api.py::test_refresh_rotates_and_the_old_token_stops_working` |
+| Login rate limiting and lockout | **Implemented** | `app/core/rate_limit.py`, `app/services/auth/service.py` | `test_login_rate_limit_returns_429_with_retry_after`, `test_account_locks_after_five_failures` |
+| RBAC enforced at the service boundary | **Implemented** | `app/api/deps.py` (`require_permissions`) | `tests/test_rbac_api.py` |
+| Tenant isolation on every query | **Implemented** | `app/db/repositories/base.py`, `documents.py` | `tests/test_tenant_isolation.py`, `tests/test_isolation_coverage.py` |
+| Document-level permissions | **Implemented** (enforcement) | `app/services/tenancy/documents.py` | `tests/test_document_permissions.py` |
 | Permission-aware retrieval and graph traversal | Milestones 6, 7 | store adapters | planned |
 | Upload validation (extension, MIME, magic bytes, size) | Milestone 3 | `app/services/ingestion` | planned |
 | Prompt-injection defence | Milestone 10 | `app/services/agents` | planned (injection corpus) |
-| Append-only audit log | Milestone 10 | `app/db/models/audit.py` | planned |
+| Append-only audit log (writes and tenant-scoped reads) | **Implemented** | `app/db/models/audit.py`, `app/api/v1/endpoints/audit.py` | `tests/test_tenant_isolation.py::test_audit_log_only_shows_the_callers_organization` |
 | Secrets never committed | **Implemented** | `.gitignore`, `.env.example`, CI | reviewed |
+
+## Known limitation: where the session token lives
+
+The SPA keeps the refresh token in `localStorage`, which survives a reload and is readable by any
+script running on the origin. For a static frontend calling a separate API origin that is the
+practical choice, but it is weaker than an httpOnly `SameSite=Strict` cookie, which an XSS cannot
+read. Moving the refresh token into a cookie needs CSRF protection and a same-site deployment; it is
+recorded as a Milestone 10 hardening item rather than pretended away. The access token is
+short-lived (15 minutes) and every refresh rotates, so a stolen access token has a small window and
+a stolen refresh token is detectable: reuse revokes the whole session family.
 
 ## Design rules
 

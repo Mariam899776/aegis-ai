@@ -30,6 +30,10 @@ test:                       ## Run the backend test suite
 test-unit:                  ## Run unit tests only (no external services)
 	$(PY) -m pytest $(BACKEND) -q -m unit
 
+test-db:                    ## Run the full suite against a throwaway PostgreSQL
+	$(PY) $(BACKEND)/scripts/local_pg.py --print-dsn --no-wait >/dev/null
+	@echo "Start PostgreSQL with: $(PY) $(BACKEND)/scripts/local_pg.py   (then re-run with AEGIS_TEST_DB_URL set)"
+
 lint:                       ## Lint backend and type-check frontend
 	$(VENV)/bin/ruff check $(BACKEND)
 	cd frontend && npx tsc -b --noEmit

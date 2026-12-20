@@ -70,24 +70,81 @@ tests yet (Playwright arrives in Milestone 13); `redis`/`qdrant`/`neo4j` health 
 
 ---
 
-## Milestone 2 - Authentication and database infrastructure
+## Milestone 2 - Authentication and database infrastructure ✅
 
 **Objective.** Real identity, real tenancy, real isolation.
 
-**Deliverables**
-- Domain models and migrations: organizations, users, roles, memberships, refresh_tokens, audit_logs.
-- Argon2id hashing; JWT access tokens (15 min); refresh rotation with family revocation on reuse.
-- Login rate limiting (Redis-backed, per account and per IP), account lockout, session records.
-- RBAC dependency (`require_permission("documents:write")`) applied at router level.
-- Tenant-scoped repository base class; every query filters on `organization_id`.
-- Seed script: one demo organization, three users (owner/analyst/viewer), documented in README.
-- Frontend: login and registration pages wired to the real API; auth store; protected routes.
-- Tests: password hashing, token rotation and reuse detection, lockout, permission denial,
-  **cross-tenant isolation for every resource** (the test suite fails if a new tenant-scoped model
-  is added without an isolation test).
+**Delivered**
+
+| Area | Files |
+| --- | --- |
+| Models | `backend/app/db/models/{organization,user,role,document,audit,enums}.py` - organizations, users, refresh tokens, roles, memberships, documents, document permissions, audit log |
+| Migration | `alembic/versions/0002_identity_tenancy.py` - reviewed autogenerate output, enum types storing values not member names, composite tenant indexes, downgrade that also drops the enum types |
+| Passwords | `app/services/auth/passwords.py` - Argon2id (64 MiB, 3 passes, 4 lanes), lazy rehash, policy |
+| Tokens | `app/services/auth/tokens.py` - JWT access tokens, opaque refresh tokens stored as SHA-256 |
+| Auth service | `app/services/auth/service.py` - register, login with uniform failure and lockout, rotation with reuse detection, logout, password change, organization switch |
+| Tenancy | `app/services/tenancy/{service,documents}.py` - members, roles, the last-owner guard, document access decisions |
+| Repositories | `app/db/repositories/{base,users,documents}.py` - every tenant read takes `organization_id` from the principal |
+| API | `app/api/v1/endpoints/{auth,users,roles,organizations,documents,audit}.py` |
+| Frontend | login, registration, members, roles, organization, audit pages; session store with refresh-on-401; protected routes |
+
+**Two decisions changed while implementing, and why**
+
+1. *The documents table moved from Milestone 3 into Milestone 2.* A permission table with nothing to
+   point at cannot be enforced or tested, and the parent asked for enforcement rather than models.
+   The table lands now; upload, parsing and chunking remain Milestone 3.
+2. *A read-only audit endpoint landed in Milestone 2.* The audit table exists because
+   authentication events must be recorded, and a tenant-scoped read of your own organization's auth
+   log is part of that. Milestone 10 adds the full audit surface, retention and export.
+
+**Verified (run on 2026-12-20 against a real PostgreSQL 16)**
+
+```
+$ python -m pytest                 # AEGIS_TEST_DB_URL set, AEGIS_DEPLOYMENT_MODE=demo
+95 passed, 1 warning in 32.63s
+
+$ ruff check app tests
+All checks passed!
+
+$ mypy app
+Success: no issues found in 49 source files
+
+$ alembic downgrade base && alembic upgrade head && alembic downgrade base && alembic upgrade head
+9 tables after upgrade, 0 enum types after downgrade, 9 tables after re-upgrade
+```
+
+**What the tests prove**
+
+- Registration creates a tenant with four seeded roles and its first owner; duplicate email 409;
+  a password under the schema minimum 422 and a long-but-common one 400.
+- Wrong password and unknown email return the same status and message.
+- Five failures lock the account; the sixth attempt with the correct password is still refused.
+- Refresh rotates; replaying the old token revokes the whole family, including the rotated one.
+- Logout revokes the session, and the still-cryptographically-valid access token stops working.
+- Changing a password ends every other session and the old password stops working.
+- Permissions are resolved per request: promoting a member takes effect on their next call.
+- A viewer reads content but not administration; an analyst cannot manage people or roles.
+- The last owner cannot be demoted, system roles cannot be renamed or deleted, a role with members
+  cannot be deleted, the owner role cannot lose full permissions, an unknown permission is refused.
+- **Cross-tenant isolation**: two tenants with their own members, roles and documents. Reading,
+  updating and deleting the other tenant's membership, role or document permissions all return 404;
+  list endpoints return only own-tenant rows; the repository's SQL filter never returns a foreign
+  document; passing another tenant's organization id as a query parameter changes nothing.
+- A guard test fails the suite if a new table with `organization_id` ships without an isolation test.
+
+**Not verified in this environment.** No Docker daemon, so `docker compose up` still was not run
+here; the API, the frontend and PostgreSQL were run directly instead, and CI builds both images.
+
+**Known gaps.** No email invitations (an administrator sets the first password); no
+organization-switching flow in the UI because a person can only belong to one organization until
+invitations exist; the refresh token lives in `localStorage` (documented in SECURITY.md with the
+cookie migration path).
 
 **Acceptance**: a second tenant cannot read, list, or infer the existence of another tenant's rows;
-refresh reuse revokes the family; every auth event is audited.
+refresh reuse revokes the family; every authentication event is audited. All three hold in the
+suite above.
+
+**Next.** Milestone 3 - document ingestion and parsing.
 
 ---
 

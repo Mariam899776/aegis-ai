@@ -1,0 +1,45 @@
+"""Model registry.
+
+Imported by Alembic and by the application so that ``Base.metadata`` is complete.
+Order matters only for readability; SQLAlchemy resolves the foreign keys itself.
+"""
+
+from __future__ import annotations
+
+from app.db.base import Base
+from app.db.models.audit import AuditLog
+from app.db.models.document import Document, DocumentPermission
+from app.db.models.enums import (
+    ActorType,
+    AuditOutcome,
+    DocumentPermissionLevel,
+    DocumentStatus,
+    DocumentType,
+    Permission,
+    RoleName,
+    SubjectType,
+)
+from app.db.models.organization import Organization, slugify
+from app.db.models.role import Membership, Role
+from app.db.models.user import RefreshToken, User
+
+__all__ = [
+    "ActorType",
+    "AuditLog",
+    "AuditOutcome",
+    "Base",
+    "Document",
+    "DocumentPermission",
+    "DocumentPermissionLevel",
+    "DocumentStatus",
+    "DocumentType",
+    "Membership",
+    "Organization",
+    "Permission",
+    "RefreshToken",
+    "Role",
+    "RoleName",
+    "SubjectType",
+    "User",
+    "slugify",
+]

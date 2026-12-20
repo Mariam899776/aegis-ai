@@ -29,14 +29,14 @@ If the evidence does not support an answer, the platform says so. It does not fi
 
 ## Status
 
-Milestone 1 of 13 is complete: architecture and project foundation.
+Milestones 1 and 2 of 13 are complete: architecture and foundation, then authentication and tenancy.
 Everything below the "Milestone 1" line is documented design, not shipped code. The
 [roadmap](docs/ROADMAP.md) states what each milestone delivers and what is verified at the end of it.
 
 | Milestone | Scope | Status |
 | --- | --- | --- |
 | 1 | Architecture and project foundation | **Done** |
-| 2 | Authentication and database infrastructure | Planned |
+| 2 | Authentication and database infrastructure | **Done** |
 | 3 | Document ingestion and parsing | Planned |
 | 4 | Advanced chunking and embeddings | Planned |
 | 5 | Basic RAG and citations | Planned |
@@ -198,9 +198,21 @@ off instead of hiding it. Nothing in demo mode requires a paid account, a card o
 ## Tests
 
 ```bash
-cd backend && .venv/bin/pytest -q          # 24 tests + 1 integration test, Milestone 1
+cd backend && .venv/bin/pytest -q          # unit tests only: no database needed
 cd frontend && npm run build               # type-check + production build
 ```
+
+Database tests (authentication, tenancy, isolation) need a PostgreSQL. Without Docker:
+
+```bash
+cd backend
+python scripts/local_pg.py                 # throwaway PostgreSQL on a unix socket
+# in another shell:
+AEGIS_TEST_DB_URL='postgresql+psycopg://postgres@/aegis?host=/tmp/aegis-pg' .venv/bin/pytest
+```
+
+With Docker, point `AEGIS_TEST_DB_URL` at the compose Postgres instead. CI runs the full suite
+against a service container.
 
 Current results are recorded per milestone in [docs/ROADMAP.md](docs/ROADMAP.md). Numbers in that
 file are copied from real runs, not estimated.

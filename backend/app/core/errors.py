@@ -41,12 +41,20 @@ class AppError(Exception):
         code: str | None = None,
         status_code: int | None = None,
         details: list[dict[str, Any]] | None = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(message or self.message)
         self.message = message or self.message
         self.code = code or self.code
         self.status_code = status_code or self.status_code
         self.details = details or []
+        self.headers = headers or {}
+
+
+class BadRequestError(AppError):
+    status_code = status.HTTP_400_BAD_REQUEST
+    code = "invalid_request"
+    message = "The request is not valid."
 
 
 class NotFoundError(AppError):
@@ -77,6 +85,12 @@ class PayloadTooLargeError(AppError):
     status_code = status.HTTP_413_REQUEST_ENTITY_TOO_LARGE
     code = "payload_too_large"
     message = "The uploaded file exceeds the allowed size."
+
+
+class RateLimitedError(AppError):
+    status_code = status.HTTP_429_TOO_MANY_REQUESTS
+    code = "rate_limited"
+    message = "Too many requests. Try again shortly."
 
 
 class ServiceUnavailableError(AppError):
@@ -112,6 +126,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=exc.status_code,
             content=_body(exc.code, exc.message, request, exc.details),
+            headers=exc.headers,
         )
 
     @app.exception_handler(RequestValidationError)

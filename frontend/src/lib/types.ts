@@ -24,3 +24,85 @@ export interface SystemInfo {
   api_prefix: string;
   docs_url?: string | null;
 }
+
+export interface UserSummary {
+  id: string;
+  email: string;
+  full_name: string;
+  is_active: boolean;
+  last_login_at: string | null;
+}
+
+export interface OrganizationSummary {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+export interface Organization extends OrganizationSummary {
+  settings: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface Role {
+  id: string;
+  name: string;
+  description: string | null;
+  permissions: string[];
+  is_system: boolean;
+}
+
+export interface Member {
+  id: string;
+  user_id: string;
+  email: string;
+  full_name: string;
+  role: Role;
+  is_active: boolean;
+  created_at: string;
+  last_login_at: string | null;
+}
+
+export interface TokenResponse {
+  access_token: string;
+  refresh_token: string;
+  token_type: string;
+  expires_in: number;
+  user: UserSummary;
+  organization: OrganizationSummary;
+  role: string;
+  permissions: string[];
+}
+
+export interface MeResponse {
+  user: UserSummary;
+  organization: OrganizationSummary;
+  role: string;
+  permissions: string[];
+  memberships: { organization: OrganizationSummary; role: string; permissions: string[] }[];
+}
+
+export interface AuditEntry {
+  id: string;
+  action: string;
+  outcome: string;
+  actor_user_id: string | null;
+  resource_type: string | null;
+  resource_id: string | null;
+  ip_address: string | null;
+  request_id: string | null;
+  details: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface PageMeta {
+  total: number;
+  limit: number;
+  offset: number;
+  has_more: boolean;
+}
+
+export interface Page<T> {
+  items: T[];
+  meta: PageMeta;
+}

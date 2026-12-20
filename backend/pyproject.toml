@@ -24,6 +24,10 @@ dependencies = [
   "structlog==24.4.0",
   "python-multipart==0.0.20",
   "tenacity==9.0.0",
+  "pyjwt==2.15.1",
+  "argon2-cffi==25.1.0",
+  "email-validator==2.4.0",
+  "redis==8.1.0",
 ]
 
 [project.optional-dependencies]
@@ -34,6 +38,8 @@ dev = [
   "httpx==0.28.1",
   "ruff==0.8.4",
   "mypy==1.14.0",
+  # Bundled PostgreSQL binaries so integration tests run without Docker.
+  "pgserver==0.1.4",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -44,6 +50,7 @@ testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-q --strict-markers"
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 markers = [
   "unit: fast tests with no external services",
   "integration: needs a database or other service",
@@ -58,7 +65,7 @@ select = ["E", "F", "I", "UP", "B", "ASYNC", "S", "C4", "SIM"]
 ignore = ["S101"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S105", "S106"]
+"tests/*" = ["S105", "S106", "S107"]
 # FastAPI resolves dependency defaults at import time; this is the documented pattern.
 "app/api/**" = ["B008"]
 
