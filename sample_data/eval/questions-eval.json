@@ -171,6 +171,244 @@
       "class": "number"
     },
     {
+      "id": "y1a",
+      "question": "What penalty rate does the 2024 Al-Noor Logistics contract set for late delivery?",
+      "document": "contract-al-noor-2024.pdf",
+      "answer_contains": "The penalty for late delivery is 4% of the monthly contract value",
+      "class": "exact_phrase"
+    },
+    {
+      "id": "y1b",
+      "question": "What is the value of contract NW-C-2024-001?",
+      "document": "contract-al-noor-2024.pdf",
+      "answer_contains": "EGP 1,295,000",
+      "class": "identifier"
+    },
+    {
+      "id": "y2a",
+      "question": "What penalty rate does the 2024 Horizon Packaging contract set for late delivery?",
+      "document": "contract-horizon-2024.pdf",
+      "answer_contains": "The penalty for late delivery is 3% of the monthly contract value",
+      "class": "exact_phrase"
+    },
+    {
+      "id": "y2b",
+      "question": "What is the value of contract NW-C-2024-002?",
+      "document": "contract-horizon-2024.pdf",
+      "answer_contains": "EGP 1,610,000",
+      "class": "identifier"
+    },
+    {
+      "id": "y3a",
+      "question": "What penalty rate does the 2024 Delta Steel Works contract set for late delivery?",
+      "document": "contract-delta-2024.pdf",
+      "answer_contains": "The penalty for late delivery is 4% of the monthly contract value",
+      "class": "exact_phrase"
+    },
+    {
+      "id": "y3b",
+      "question": "What is the value of contract NW-C-2024-003?",
+      "document": "contract-delta-2024.pdf",
+      "answer_contains": "EGP 1,925,000",
+      "class": "identifier"
+    },
+    {
+      "id": "y4a",
+      "question": "What penalty rate does the 2024 Cairo Freight Systems contract set for late delivery?",
+      "document": "contract-cairo-2024.pdf",
+      "answer_contains": "The penalty for late delivery is 3% of the monthly contract value",
+      "class": "exact_phrase"
+    },
+    {
+      "id": "y4b",
+      "question": "What is the value of contract NW-C-2024-004?",
+      "document": "contract-cairo-2024.pdf",
+      "answer_contains": "EGP 2,240,000",
+      "class": "identifier"
+    },
+    {
+      "id": "y5a",
+      "question": "What penalty rate does the 2024 Nile Chemicals contract set for late delivery?",
+      "document": "contract-nile-2024.pdf",
+      "answer_contains": "The penalty for late delivery is 4% of the monthly contract value",
+      "class": "exact_phrase"
+    },
+    {
+      "id": "y5b",
+      "question": "What is the value of contract NW-C-2024-005?",
+      "document": "contract-nile-2024.pdf",
+      "answer_contains": "EGP 2,555,000",
+      "class": "identifier"
+    },
+    {
+      "id": "y6a",
+      "question": "What penalty rate does the 2024 Levant Components contract set for late delivery?",
+      "document": "contract-levant-2024.pdf",
+      "answer_contains": "The penalty for late delivery is 3% of the monthly contract value",
+      "class": "exact_phrase"
+    },
+    {
+      "id": "y6b",
+      "question": "What is the value of contract NW-C-2024-006?",
+      "document": "contract-levant-2024.pdf",
+      "answer_contains": "EGP 2,870,000",
+      "class": "identifier"
+    },
+    {
+      "id": "y7a",
+      "question": "What penalty rate does the 2024 Red Sea Shipping contract set for late delivery?",
+      "document": "contract-red-2024.pdf",
+      "answer_contains": "The penalty for late delivery is 4% of the monthly contract value",
+      "class": "exact_phrase"
+    },
+    {
+      "id": "y7b",
+      "question": "What is the value of contract NW-C-2024-007?",
+      "document": "contract-red-2024.pdf",
+      "answer_contains": "EGP 3,185,000",
+      "class": "identifier"
+    },
+    {
+      "id": "y8a",
+      "question": "What penalty rate does the 2024 Sahara Plastics contract set for late delivery?",
+      "document": "contract-sahara-2024.pdf",
+      "answer_contains": "The penalty for late delivery is 3% of the monthly contract value",
+      "class": "exact_phrase"
+    },
+    {
+      "id": "y8b",
+      "question": "What is the value of contract NW-C-2024-008?",
+      "document": "contract-sahara-2024.pdf",
+      "answer_contains": "EGP 3,500,000",
+      "class": "identifier"
+    },
+    {
+      "id": "j11a",
+      "question": "What equipment was involved in INC-2025-111?",
+      "document": "incident-inc-2025-111.pdf",
+      "answer_contains": "Equipment CR-09",
+      "class": "identifier"
+    },
+    {
+      "id": "j11b",
+      "question": "How long did it take to close the corrective action for INC-2025-111?",
+      "document": "incident-inc-2025-111.pdf",
+      "answer_contains": "closed after 26 days",
+      "class": "number"
+    },
+    {
+      "id": "j12a",
+      "question": "What equipment was involved in INC-2025-112?",
+      "document": "incident-inc-2025-112.pdf",
+      "answer_contains": "Equipment CV-304",
+      "class": "identifier"
+    },
+    {
+      "id": "j12b",
+      "question": "How long did it take to close the corrective action for INC-2025-112?",
+      "document": "incident-inc-2025-112.pdf",
+      "answer_contains": "closed after 27 days",
+      "class": "number"
+    },
+    {
+      "id": "j13a",
+      "question": "What equipment was involved in INC-2025-113?",
+      "document": "incident-inc-2025-113.pdf",
+      "answer_contains": "Equipment CV-512",
+      "class": "identifier"
+    },
+    {
+      "id": "j13b",
+      "question": "How long did it take to close the corrective action for INC-2025-113?",
+      "document": "incident-inc-2025-113.pdf",
+      "answer_contains": "closed after 28 days",
+      "class": "number"
+    },
+    {
+      "id": "j14a",
+      "question": "What equipment was involved in INC-2025-114?",
+      "document": "incident-inc-2025-114.pdf",
+      "answer_contains": "Equipment FL-12",
+      "class": "identifier"
+    },
+    {
+      "id": "j14b",
+      "question": "How long did it take to close the corrective action for INC-2025-114?",
+      "document": "incident-inc-2025-114.pdf",
+      "answer_contains": "closed after 29 days",
+      "class": "number"
+    },
+    {
+      "id": "j15a",
+      "question": "What equipment was involved in INC-2025-115?",
+      "document": "incident-inc-2025-115.pdf",
+      "answer_contains": "Equipment FL-27",
+      "class": "identifier"
+    },
+    {
+      "id": "j15b",
+      "question": "How long did it take to close the corrective action for INC-2025-115?",
+      "document": "incident-inc-2025-115.pdf",
+      "answer_contains": "closed after 30 days",
+      "class": "number"
+    },
+    {
+      "id": "j16a",
+      "question": "What equipment was involved in INC-2025-116?",
+      "document": "incident-inc-2025-116.pdf",
+      "answer_contains": "Equipment PK-118",
+      "class": "identifier"
+    },
+    {
+      "id": "j16b",
+      "question": "How long did it take to close the corrective action for INC-2025-116?",
+      "document": "incident-inc-2025-116.pdf",
+      "answer_contains": "closed after 31 days",
+      "class": "number"
+    },
+    {
+      "id": "j17a",
+      "question": "What equipment was involved in INC-2025-117?",
+      "document": "incident-inc-2025-117.pdf",
+      "answer_contains": "Equipment CR-09",
+      "class": "identifier"
+    },
+    {
+      "id": "j17b",
+      "question": "How long did it take to close the corrective action for INC-2025-117?",
+      "document": "incident-inc-2025-117.pdf",
+      "answer_contains": "closed after 32 days",
+      "class": "number"
+    },
+    {
+      "id": "j18a",
+      "question": "What equipment was involved in INC-2025-118?",
+      "document": "incident-inc-2025-118.pdf",
+      "answer_contains": "Equipment CV-304",
+      "class": "identifier"
+    },
+    {
+      "id": "j18b",
+      "question": "How long did it take to close the corrective action for INC-2025-118?",
+      "document": "incident-inc-2025-118.pdf",
+      "answer_contains": "closed after 33 days",
+      "class": "number"
+    },
+    {
+      "id": "j19a",
+      "question": "What equipment was involved in INC-2025-119?",
+      "document": "incident-inc-2025-119.pdf",
+      "answer_contains": "Equipment CV-512",
+      "class": "identifier"
+    },
+    {
+      "id": "j19b",
+      "question": "How long did it take to close the corrective action for INC-2025-119?",
+      "document": "incident-inc-2025-119.pdf",
+      "answer_contains": "closed after 34 days",
+      "class": "number"
+    },
+    {
       "id": "i1a",
       "question": "Which equipment was involved in INC-2025-101?",
       "document": "incident-inc-2025-101.pdf",
@@ -463,6 +701,48 @@
       "document": "supplier-report-levant-q4-2025.txt",
       "answer_contains": "On-time delivery was 94%",
       "class": "paraphrase"
+    },
+    {
+      "id": "q31a",
+      "question": "What was the third-quarter spend with Al-Noor Logistics?",
+      "document": "supplier-report-al-noor-q3-2025.txt",
+      "answer_contains": "EGP 543,000",
+      "class": "number"
+    },
+    {
+      "id": "q32a",
+      "question": "What was the third-quarter spend with Horizon Packaging?",
+      "document": "supplier-report-horizon-q3-2025.txt",
+      "answer_contains": "EGP 731,000",
+      "class": "number"
+    },
+    {
+      "id": "q33a",
+      "question": "What was the third-quarter spend with Delta Steel Works?",
+      "document": "supplier-report-delta-q3-2025.txt",
+      "answer_contains": "EGP 919,000",
+      "class": "number"
+    },
+    {
+      "id": "q34a",
+      "question": "What was the third-quarter spend with Cairo Freight Systems?",
+      "document": "supplier-report-cairo-q3-2025.txt",
+      "answer_contains": "EGP 1,107,000",
+      "class": "number"
+    },
+    {
+      "id": "q35a",
+      "question": "What was the third-quarter spend with Nile Chemicals?",
+      "document": "supplier-report-nile-q3-2025.txt",
+      "answer_contains": "EGP 1,295,000",
+      "class": "number"
+    },
+    {
+      "id": "q36a",
+      "question": "What was the third-quarter spend with Levant Components?",
+      "document": "supplier-report-levant-q3-2025.txt",
+      "answer_contains": "EGP 1,483,000",
+      "class": "number"
     },
     {
       "id": "u1",

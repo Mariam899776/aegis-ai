@@ -567,7 +567,15 @@ test_the_database_refuses_an_edge_without_a_chunk
 - The acceptance test - a multi-hop question that vector-only retrieval cannot answer, answered from
   a path - is not written, because the path it needs (three hops across supplier, incident and audit)
   is thin in a 15-document corpus.
-- The corpus expansion is **generated and committed, but not yet measured**. `scripts/generate_eval_corpus.py`
+- The corpus expansion **landed and changed the answer**. 63 documents, 106 answerable questions in
+  five classes, every expected answer verified against its source document before the question file
+  is written. Dense recall@5 fell from 1.000 to 0.849, which is the falsifiable criterion this
+  milestone set, and with a benchmark that can discriminate, hybrid now beats dense on every metric
+  (recall@1 0.547 vs 0.462, recall@5 0.877 vs 0.849, MRR 0.699 vs 0.619, +4 ms). The earlier
+  "hybrid lost" finding was a property of the corpus, not of hybrid retrieval, and `docs/RETRIEVAL.md`
+  now says so in those words. The reranked mode has no row yet: the run is killed by memory on this
+  machine, and that is recorded rather than papered over.
+- ~~The corpus expansion is generated and committed, but not yet measured.~~ `scripts/generate_eval_corpus.py`
   adds 24 documents (8 contracts, 10 incident reports, 6 supplier reports) and 71 questions in five
   classes - identifier, exact phrase, number, paraphrase and unanswerable - and it verifies every
   expected answer against the document it points at before writing the question file, so a mistake in

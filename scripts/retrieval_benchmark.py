@@ -216,9 +216,10 @@ def run_benchmark(client, questions, args, *, prefix: str, headers: dict | None 
         registered.raise_for_status()
         headers = {"Authorization": f"Bearer {registered.json()['access_token']}"}
 
-    print("uploading corpus")
+    print("uploading corpus", flush=True)
     ids = []
     files = [path for directory in CORPUS_DIRS if directory.exists() for path in sorted(directory.iterdir())]
+    started = time.perf_counter()
     for path in files:
         with path.open("rb") as handle:
             response = client.post(
@@ -228,14 +229,12 @@ def run_benchmark(client, questions, args, *, prefix: str, headers: dict | None 
                 data={"document_type": "other"},
             )
         if response.status_code != 201:
-            print(f"  skip {path.name}: {response.status_code} {response.text[:120]}")
+            print(f"  skip {path.name}: {response.status_code} {response.text[:120]}", flush=True)
             continue
         ids.append(response.json()["document"]["id"])
-    print(f"  uploaded {len(ids)} documents")
-    for document_id in ids:
-        status = client.get(f"{prefix}/documents/{document_id}", headers=headers).json()["status"]
-        if status != "indexed":
-            print(f"  document {document_id} ended {status}")
+        print(f"  [{len(ids):3}/{len(files)}] {path.name} {time.perf_counter() - started:.1f}s", flush=True)
+    print(f"  uploaded {len(ids)} documents", flush=True)
+    print("  uploads are ingested inline, so they are indexed on return", flush=True)
 
     print(f"\nquestions: {len(questions)}  top_k: {args.top_k}")
     rows = []

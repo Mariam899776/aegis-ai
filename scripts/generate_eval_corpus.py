@@ -135,6 +135,79 @@ def build() -> tuple[dict[str, str], list[dict]]:
             },
         ]
 
+    for index, (supplier, category) in enumerate(SUPPLIERS, start=1):
+        reference = f"NW-C-2024-{index:03d}"
+        value = 980_000 + index * 315_000
+        penalty = 3 + (index % 2)
+        notice = 45 + 5 * (index % 3)
+        site = SITES[(index + 1) % len(SITES)]
+        sections = [
+            ("1. Parties", f"This agreement is made between {COMPANY} (the Client) and {supplier} "
+                           f"(the Supplier) for {category} services at the {site}, renewing the prior year."),
+            ("2. Term and value", f"The contract runs for twelve months and its total value is EGP "
+                                  f"{value:,}. Either party may terminate with {notice} days written notice."),
+            ("4.2 Delivery penalties", f"The penalty for late delivery is {penalty}% of the monthly "
+                                       f"contract value for each full week of delay, and it is calculated "
+                                       f"on the invoiced value for that month."),
+        ]
+        filename = f"contract-{supplier.split()[0].lower()}-2024.pdf"
+        _write_pdf(OUT / filename, f"Contract {reference} - {supplier}", sections)
+        texts[filename] = " ".join(f"{heading} {body}" for heading, body in sections)
+        questions += [
+            {
+                "id": f"y{index}a",
+                "question": f"What penalty rate does the 2024 {supplier} contract set for late delivery?",
+                "document": filename,
+                "answer_contains": f"The penalty for late delivery is {penalty}% of the monthly contract value",
+                "class": "exact_phrase",
+            },
+            {
+                "id": f"y{index}b",
+                "question": f"What is the value of contract {reference}?",
+                "document": filename,
+                "answer_contains": f"EGP {value:,}",
+                "class": "identifier",
+            },
+        ]
+
+    for index in range(11, 20):
+        reference = f"INC-2025-{100 + index}"
+        equipment = EQUIPMENT[index % len(EQUIPMENT)]
+        supplier = SUPPLIERS[index % len(SUPPLIERS)][0]
+        site = SITES[index % len(SITES)]
+        severity = ["Low", "Medium", "High"][index % 3]
+        day = 1 + (index % 27)
+        description = (
+            f"On {day} November 2025 {equipment} was involved in an event at the {site}. "
+            f"The area was isolated and re-inspected before restart. {supplier} attended as the "
+            f"supplier responsible for the area."
+        )
+        sections = [
+            ("Incident details", f"Reference {reference}. Date {day} November 2025. Severity {severity}. "
+                                 f"Equipment {equipment}."),
+            ("Description", description),
+            ("Actions", f"The corrective action plan for {reference} was closed after {15 + index} days."),
+        ]
+        filename = f"incident-{reference.lower()}.pdf"
+        _write_pdf(OUT / filename, f"Incident report {reference}", sections)
+        texts[filename] = " ".join(f"{heading} {body}" for heading, body in sections)
+        questions += [
+            {
+                "id": f"j{index}a",
+                "question": f"What equipment was involved in {reference}?",
+                "document": filename,
+                "answer_contains": f"Equipment {equipment}",
+                "class": "identifier",
+            },
+            {
+                "id": f"j{index}b",
+                "question": f"How long did it take to close the corrective action for {reference}?",
+                "document": filename,
+                "answer_contains": f"closed after {15 + index} days",
+                "class": "number",
+            },
+        ]
+
     for index in range(1, 11):
         reference = f"INC-2025-{100 + index}"
         equipment = EQUIPMENT[index % len(EQUIPMENT)]
@@ -208,6 +281,28 @@ def build() -> tuple[dict[str, str], list[dict]]:
                 "document": filename,
                 "answer_contains": f"On-time delivery was {on_time}%",
                 "class": "paraphrase",
+            },
+        ]
+
+    for index, (supplier, category) in enumerate(SUPPLIERS[:6], start=1):
+        spend = 355_000 + index * 188_000
+        on_time = 84 + index
+        filename = f"supplier-report-{supplier.split()[0].lower()}-q3-2025.txt"
+        body = (
+            f"{COMPANY}\nSupplier performance report - {supplier}\nQuarter 3 2025\n\n"
+            f"Category: {category}. Total spend for the quarter was EGP {spend:,}. "
+            f"On-time delivery was {on_time}% of consignments. One quality notice was raised and "
+            f"closed within eight working days.\n"
+        )
+        (OUT / filename).write_text(body, encoding="utf-8")
+        texts[filename] = body
+        questions += [
+            {
+                "id": f"q3{index}a",
+                "question": f"What was the third-quarter spend with {supplier}?",
+                "document": filename,
+                "answer_contains": f"EGP {spend:,}",
+                "class": "number",
             },
         ]
 
