@@ -60,6 +60,23 @@ through the API into a persistent PostgreSQL, then a second process loads only t
 the cross-encoder and the queries. The command is in `backend/tests/test_retrieval_modes.py`; the
 same split is what the CI job attempts.
 
+## The same measurement on the CI runner
+
+The workflow measures all three modes independently, one job per mode, on a GitHub runner with a
+fresh PostgreSQL and the same 63-document corpus and 106 questions. Run
+[50674966861](https://github.com/Mariam899776/aegis-ai/actions/runs/50674966861), commit `03a450c`:
+
+| mode | recall@1 | recall@3 | recall@5 | MRR | mean ms | missed |
+| --- | --- | --- | --- | --- | --- | --- |
+| dense | 0.462 | 0.774 | 0.849 | 0.619 | 13.6 | 16/106 |
+| hybrid | 0.575 | 0.792 | 0.877 | 0.714 | 37.3 | 0/106 |
+| hybrid + rerank | 0.811 | 1.000 | 1.000 | 0.903 | 640.1 | 0/106 |
+
+Dense reproduces the local run exactly (same recall, same 16 misses), which is what a deterministic
+retriever should do. Hybrid and the reranker score slightly higher on the runner than locally, and the
+reranker's two local misses disappear. The ordering is the same in both places, and the reason to
+record the second measurement is that it makes the default's evidence independent of one machine.
+
 The CI job runs the same split with one mode per job (`dense`, `hybrid`, `hybrid_rerank` as a matrix),
 so no job holds the embedding model and the cross-encoder at once.
 
