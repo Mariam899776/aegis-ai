@@ -111,7 +111,8 @@ def test_a_chunk_does_not_end_mid_sentence() -> None:
         text=(
             "4.2 Delivery penalties\n"
             "A late delivery is any consignment arriving more than two hours after the end of its\n"
-            "delivery window. The penalty for late delivery is 2% of the monthly contract value for\n"
+            "delivery window. The penalty for late delivery is 2% of the monthly contract\n"
+            "value for\n"
             "each full week of delay, capped at 15%. The supplier shall notify the client within\n"
             "one working day of any delay."
         ),
