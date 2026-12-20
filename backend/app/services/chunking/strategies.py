@@ -20,6 +20,7 @@ which answer is actually better on this corpus rather than assuming:
 from __future__ import annotations
 
 import re
+from typing import Protocol
 
 from app.services.chunking.base import ChunkDraft, Chunker, ChunkingConfig, split_long_text
 from app.services.ingestion.parsers.base import ParsedPage
@@ -132,38 +133,40 @@ class TableAwareChunker(Chunker):
         """Detect pipe-delimited tables and keep header plus rows together."""
         drafts: list[ChunkDraft] = []
         for page in pages:
+            number = page.number
             lines = [line for line in page.text.splitlines() if line.strip()]
             block: list[str] = []
             table_rows: list[str] = []
             header: str | None = None
 
-            def flush_text() -> None:
+            def flush_text(number: int = number) -> None:
                 nonlocal block
                 if block:
-                    for piece in split_long_text("\n\n".join(block), config.max_chars, config.overlap_chars):
-                        drafts.append(ChunkDraft(piece, page.number, page.number))
+                    for piece in split_long_text(
+                        "\n\n".join(block), config.max_chars, config.overlap_chars
+                    ):
+                        drafts.append(ChunkDraft(piece, number, number))
                     block = []
 
-            def flush_table() -> None:
+            def flush_table(number: int = number) -> None:
                 nonlocal table_rows, header
                 if not table_rows:
                     return
                 body = table_rows
-                rows: list[str] = []
                 current: list[str] = []
                 size = 0
                 prefix = f"{header}\n" if header else ""
                 for row in body:
                     if size + len(row) > config.max_chars and current:
                         drafts.append(
-                            ChunkDraft(prefix + "\n".join(current), page.number, page.number, is_table=True)
+                            ChunkDraft(prefix + "\n".join(current), number, number, is_table=True)
                         )
                         current, size = [], len(prefix)
                     current.append(row)
                     size += len(row)
                 if current:
                     drafts.append(
-                        ChunkDraft(prefix + "\n".join(current), page.number, page.number, is_table=True)
+                        ChunkDraft(prefix + "\n".join(current), number, number, is_table=True)
                     )
                 table_rows, header = [], None
 
@@ -183,12 +186,20 @@ class TableAwareChunker(Chunker):
         return drafts
 
 
+class EmbeddingLike(Protocol):
+    """The one method semantic chunking needs from the embedding service."""
+
+    def embed_texts(self, texts: list[str]) -> list[list[float]]: ...
+
+
 class SemanticChunker(Chunker):
     """Group sentences until the embedding drifts away from the running topic."""
 
     name = "semantic"
 
-    def __init__(self, embedder) -> None:  # noqa: ANN001 - protocol supplied by the caller
+    def __init__(self, embedder: EmbeddingLike | None = None) -> None:
+        if embedder is None:
+            raise ValueError("The semantic strategy needs an embedding service")
         self._embedder = embedder
 
     def chunk(self, pages: list[ParsedPage], config: ChunkingConfig) -> list[ChunkDraft]:

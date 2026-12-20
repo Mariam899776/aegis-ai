@@ -16,6 +16,7 @@ from __future__ import annotations
 import time
 import uuid
 from dataclasses import dataclass, field
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -90,7 +91,7 @@ class RetrievalService:
 
     # -- configuration -------------------------------------------------------
 
-    def config(self) -> dict[str, object]:
+    def config(self) -> dict[str, Any]:
         dimensions = EmbeddingService.known_dimensions(self.settings.embedding_model)
         if dimensions is None:
             try:

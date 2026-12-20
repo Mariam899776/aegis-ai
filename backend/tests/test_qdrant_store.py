@@ -21,7 +21,7 @@ from app.services.vector.base import VectorPoint
 
 pytestmark = pytest.mark.integration
 
-BINARY = os.environ.get("AEGIS_QDRANT_BINARY", "/tmp/qdrant")
+BINARY = os.environ.get("AEGIS_QDRANT_BINARY", "/tmp/qdrant")  # noqa: S108 - a local binary
 
 
 def _free_port() -> int:

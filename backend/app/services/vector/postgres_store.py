@@ -27,7 +27,8 @@ SEARCH_SQL = text(
              SELECT sum(a * b)
              FROM unnest(embedding, CAST(:query AS double precision[])) AS t(a, b)
            ) / (
-             sqrt((SELECT sum(a * a) FROM unnest(embedding) AS a)) * CAST(:query_norm AS double precision)
+             sqrt((SELECT sum(a * a) FROM unnest(embedding) AS a))
+             * CAST(:query_norm AS double precision)
            ) AS score
     FROM chunk_embeddings
     WHERE organization_id = CAST(:organization_id AS uuid)
@@ -45,7 +46,8 @@ SEARCH_SQL_SCOPED = text(
              SELECT sum(a * b)
              FROM unnest(embedding, CAST(:query AS double precision[])) AS t(a, b)
            ) / (
-             sqrt((SELECT sum(a * a) FROM unnest(embedding) AS a)) * CAST(:query_norm AS double precision)
+             sqrt((SELECT sum(a * a) FROM unnest(embedding) AS a))
+             * CAST(:query_norm AS double precision)
            ) AS score
     FROM chunk_embeddings
     WHERE organization_id = CAST(:organization_id AS uuid)

@@ -16,9 +16,9 @@ PAGES = [
             "# Contract NW-C-2025-014\n\n"
             "This agreement is between Northwind Industrial Group and Al-Noor Logistics.\n\n"
             "## 4.2 Delivery penalties\n\n"
-            "A late delivery is any consignment arriving more than two hours after the end of its "
-            "delivery window. The penalty is 2% of the monthly contract value for each full week of "
-            "delay, capped at 15%.\n\n"
+            "A late delivery is any consignment arriving more than two hours after the end of "
+            "its delivery window. The penalty is 2% of the monthly contract value for each full "
+            "week of delay, capped at 15%.\n\n"
             "## 5. Liability\n\n"
             "The supplier's total liability is limited to three months of invoices."
         ),

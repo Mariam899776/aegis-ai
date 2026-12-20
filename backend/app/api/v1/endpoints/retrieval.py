@@ -32,7 +32,7 @@ def retrieval_config(
     retrieval: RetrievalService = Depends(get_retrieval),
     principal: Principal = Depends(require_permissions("documents:read")),
 ) -> RetrievalConfigOut:
-    return RetrievalConfigOut(**retrieval.config())
+    return RetrievalConfigOut.model_validate(retrieval.config())
 
 
 @router.post("/search", response_model=RetrievalSearchOut, summary="Search the chunk index")

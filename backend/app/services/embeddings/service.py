@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 from functools import lru_cache
+from typing import Any
 
 from app.core.logging import get_logger
 
@@ -33,14 +34,14 @@ class EmbeddingService:
         self.model_name = model_name
         self.revision = revision
         self._cache_dir = cache_dir
-        self._model = None
+        self._model: Any = None
         self._dimensions: int | None = None
 
     @property
     def model_id(self) -> str:
         return self.model_name
 
-    def _load(self):  # noqa: ANN202 - fastembed ships no types
+    def _load(self) -> Any:  # fastembed ships no types
         if self._model is None:
             from fastembed import TextEmbedding
 
@@ -48,7 +49,9 @@ class EmbeddingService:
             # One tiny embed reveals the dimension without hardcoding it.
             probe = next(iter(self._model.embed(["dimension probe"])))
             self._dimensions = len(probe)
-            logger.info("embedding_model_loaded", model=self.model_name, dimensions=self._dimensions)
+            logger.info(
+                "embedding_model_loaded", model=self.model_name, dimensions=self._dimensions
+            )
         return self._model
 
     @classmethod

@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from app.services.chunking.base import Chunker, ChunkingConfig, ChunkDraft, split_long_text
+from app.services.chunking.base import ChunkDraft, Chunker, ChunkingConfig, split_long_text
 from app.services.chunking.strategies import (
+    EmbeddingLike,  # noqa: F401
     FixedOverlapChunker,
     RecursiveChunker,
     SemanticChunker,
@@ -22,7 +23,7 @@ STRATEGIES: dict[str, type[Chunker]] = {
 DEFAULT_STRATEGY = StructureAwareChunker.name
 
 
-def build_chunker(strategy: str, *, embedder=None) -> Chunker:  # noqa: ANN001
+def build_chunker(strategy: str, *, embedder: EmbeddingLike | None = None) -> Chunker:
     if strategy not in STRATEGIES:
         raise ValueError(f"Unknown chunking strategy: {strategy}")
     if strategy == SemanticChunker.name:

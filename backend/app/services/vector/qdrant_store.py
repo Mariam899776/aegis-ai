@@ -17,7 +17,9 @@ logger = get_logger(__name__)
 
 
 class QdrantVectorStore:
-    def __init__(self, url: str, collection: str = "aegis_chunks", api_key: str | None = None) -> None:
+    def __init__(
+        self, url: str, collection: str = "aegis_chunks", api_key: str | None = None
+    ) -> None:
         from qdrant_client import QdrantClient
 
         self.collection = collection
@@ -124,7 +126,8 @@ class QdrantVectorStore:
                 filter=qmodels.Filter(
                     must=[
                         qmodels.FieldCondition(
-                            key="organization_id", match=qmodels.MatchValue(value=str(organization_id))
+                            key="organization_id",
+                            match=qmodels.MatchValue(value=str(organization_id)),
                         ),
                         qmodels.FieldCondition(
                             key="document_id", match=qmodels.MatchValue(value=str(document_id))

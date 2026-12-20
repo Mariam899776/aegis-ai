@@ -24,7 +24,13 @@ from sqlalchemy.orm import Session
 from alembic import command
 from alembic.config import Config
 from app.api.v1.endpoints import health as health_endpoint
-from app.core.config import VectorBackend, DeploymentMode, Environment, Settings, reset_settings_cache
+from app.core.config import (
+    DeploymentMode,
+    Environment,
+    Settings,
+    VectorBackend,
+    reset_settings_cache,
+)
 from app.core.rate_limit import InMemoryRateLimiter, set_rate_limiter
 from app.main import create_app
 

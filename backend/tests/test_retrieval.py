@@ -92,9 +92,7 @@ def test_indexing_writes_one_vector_per_embedded_chunk(
     assert chunks > vectors
 
 
-def test_a_question_about_the_contract_finds_the_clause(
-    api: TestClient, register_org
-) -> None:
+def test_a_question_about_the_contract_finds_the_clause(api: TestClient, register_org) -> None:
     owner = register_org()
     upload(api, owner["headers"], CONTRACT)
 
@@ -192,19 +190,31 @@ def test_an_unrelated_question_abstains_instead_of_returning_a_nearest_neighbour
     assert body["reason"] == "below_threshold"
 
 
-def test_deleting_a_document_removes_its_vectors(api: TestClient, register_org, db: Session) -> None:
+def test_deleting_a_document_removes_its_vectors(
+    api: TestClient, register_org, db: Session
+) -> None:
     owner = register_org()
     created = upload(api, owner["headers"], CONTRACT)
     document_id = created.json()["document"]["id"]
-    assert db.execute(
-        select(func.count()).select_from(ChunkEmbedding).where(ChunkEmbedding.document_id == document_id)
-    ).scalar_one() > 0
+    assert (
+        db.execute(
+            select(func.count())
+            .select_from(ChunkEmbedding)
+            .where(ChunkEmbedding.document_id == document_id)
+        ).scalar_one()
+        > 0
+    )
 
     deleted = api.delete(f"/api/v1/documents/{document_id}", headers=owner["headers"])
     assert deleted.status_code in (200, 204), deleted.text
-    assert db.execute(
-        select(func.count()).select_from(ChunkEmbedding).where(ChunkEmbedding.document_id == document_id)
-    ).scalar_one() == 0
+    assert (
+        db.execute(
+            select(func.count())
+            .select_from(ChunkEmbedding)
+            .where(ChunkEmbedding.document_id == document_id)
+        ).scalar_one()
+        == 0
+    )
 
 
 def test_reindex_produces_identical_chunk_ids(api: TestClient, register_org, db: Session) -> None:
@@ -218,9 +228,7 @@ def test_reindex_produces_identical_chunk_ids(api: TestClient, register_org, db:
         ).scalars()
     )
 
-    reprocessed = api.post(
-        f"/api/v1/documents/{document_id}/reprocess", headers=owner["headers"]
-    )
+    reprocessed = api.post(f"/api/v1/documents/{document_id}/reprocess", headers=owner["headers"])
     assert reprocessed.status_code in (200, 202), reprocessed.text
     after = sorted(
         str(chunk_id)

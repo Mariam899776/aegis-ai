@@ -20,9 +20,9 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     Computed,
-    Index,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -102,7 +102,9 @@ class Chunk(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
 
 class IngestionJob(Base, UUIDPrimaryKeyMixin, TenantScopedMixin):
     __tablename__ = "ingestion_jobs"
-    __table_args__ = (Index("ix_ingestion_jobs_organization_id_created_at", "organization_id", "created_at"),)
+    __table_args__ = (
+        Index("ix_ingestion_jobs_organization_id_created_at", "organization_id", "created_at"),
+    )
 
     document_id: Mapped[uuid.UUID] = mapped_column(
         PGUUID(as_uuid=True),
