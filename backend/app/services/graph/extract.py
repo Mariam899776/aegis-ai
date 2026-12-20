@@ -111,7 +111,11 @@ def extract(text: str, context: ExtractedEntity | None = None) -> Extraction:
     result = Extraction()
     seen: set[tuple[str, str]] = set()
 
-    for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
+    # A single newline is a line wrap inside a sentence, not the end of one: PDF
+    # extraction wraps at the page width, and splitting there produced edges whose
+    # quote stopped mid-sentence ("...during the night").
+    reflowed = " ".join(line.strip() for line in text.splitlines() if line.strip())
+    for sentence in re.split(r"(?<=[.!?])\s+", reflowed):
         sentence = sentence.strip()
         if len(sentence) < 20:
             continue

@@ -152,8 +152,17 @@ jobs:
           AEGIS_ENVIRONMENT: test
           AEGIS_SECURITY_JWT_SECRET: benchmark-secret
         run: |
-          python -m pytest tests/test_retrieval_modes.py -q -s | tee /tmp/benchmark.log
-          cat docs/RETRIEVAL.md >> "$GITHUB_STEP_SUMMARY"
+          set +e
+          python -m pytest tests/test_retrieval_modes.py -q -s 2>&1 | tee /tmp/benchmark.log
+          status=${PIPESTATUS[0]}
+          {
+            echo "### Retrieval benchmark"
+            echo '```'
+            tail -40 /tmp/benchmark.log
+            echo '```'
+            if [ -f ../docs/RETRIEVAL.md ]; then cat ../docs/RETRIEVAL.md; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
 
       - name: Upload the numbers
         uses: actions/upload-artifact@v4
