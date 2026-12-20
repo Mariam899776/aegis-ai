@@ -227,14 +227,28 @@ class AgentRunner:
     # -- internals ---------------------------------------------------------
 
     def _saver(self) -> tuple[Any, Any]:
-        """A PostgreSQL checkpointer and the handle that closes it."""
+        """A PostgreSQL checkpointer and the handle that closes it.
+
+        The tables are created by migration 0009, not here. Calling the library's
+        ``setup()`` at runtime would put DDL on the request path, where a lock or a
+        slow statement becomes a request that never returns; if the tables are
+        missing, that is a deployment error and it is reported as one.
+        """
         url = str(self.settings.db.url).replace("+psycopg", "")
         manager = PostgresSaver.from_conn_string(url)
         saver = manager.__enter__()
         if not self._prepared:
-            saver.setup()
+            self._assert_checkpoint_tables(saver)
             self._prepared = True
         return saver, manager
+
+    def _assert_checkpoint_tables(self, saver: Any) -> None:
+        row = saver.conn.execute("SELECT to_regclass('public.checkpoints') AS name").fetchone()
+        if not row or not row.get("name"):
+            raise RuntimeError(
+                "The agent checkpoint tables are missing: run `alembic upgrade head` "
+                "(migration 0009 creates them)."
+            )
 
     def _advance(
         self, run: AgentRun, principal: Principal, *, resume: dict[str, Any] | None

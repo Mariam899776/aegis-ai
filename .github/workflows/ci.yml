@@ -60,12 +60,18 @@ jobs:
 
       - name: Tests
         working-directory: backend
+        # PYTHONUNBUFFERED so a slow or stuck test streams its progress instead of
+        # leaving the step blank, and a per-test timeout so a hang fails the job with
+        # the test's name and stack rather than sitting there until the 30-minute limit.
+        # A job that hangs invisibly is worse than one that fails visibly.
         env:
           AEGIS_ENVIRONMENT: test
           AEGIS_DB_URL: postgresql+psycopg://aegis:aegis@localhost:5432/aegis
           AEGIS_TEST_DB_URL: postgresql+psycopg://aegis:aegis@localhost:5432/aegis
           AEGIS_SECURITY_JWT_SECRET: ci-only-secret-not-used-in-production
-        run: pytest -q
+          PYTHONUNBUFFERED: "1"
+        timeout-minutes: 25
+        run: pytest -q --timeout=180 --timeout-method=thread --durations=10
 
   frontend:
     name: Frontend (type-check + build)

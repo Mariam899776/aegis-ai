@@ -268,3 +268,23 @@ def test_another_tenant_cannot_read_a_run(agent_api, register_org) -> None:
     assert hidden.status_code == 404
     listed = agent_api.get("/api/v1/agent/runs", headers=second["headers"])
     assert all(item["id"] != run_id for item in listed.json())
+
+
+def test_the_checkpoint_tables_come_from_a_migration(api, db: Session) -> None:
+    """The checkpointer's schema is Alembic's job, not the first request's.
+
+    Creating these tables at runtime puts DDL on the request path, where a lock or a
+    slow statement becomes a request that never returns. Migration 0009 creates them,
+    and the runner reports their absence instead of creating them.
+    """
+    from sqlalchemy import text
+
+    names = set(
+        db.execute(text("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")).scalars()
+    )
+    assert {
+        "checkpoints",
+        "checkpoint_blobs",
+        "checkpoint_writes",
+        "checkpoint_migrations",
+    } <= names
