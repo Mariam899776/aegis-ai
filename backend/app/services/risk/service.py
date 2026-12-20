@@ -32,7 +32,9 @@ from app.services.risk.facts import (
     equipment_mentions,
     extract_facts,
     phrase_evidence,
+    prose_claims,
 )
+from app.services.risk.nli import ProseJudge, default_judge
 from app.services.risk.register import DocumentFacts, Register, build_register
 from app.services.tenancy.service import Principal
 
@@ -71,9 +73,13 @@ class BuildResult:
 
 
 class RiskService:
-    def __init__(self, session: Session, settings: Settings) -> None:
+    def __init__(
+        self, session: Session, settings: Settings, *, judge: ProseJudge | None = None
+    ) -> None:
         self.session = session
         self.settings = settings
+        # The lexical judge unless a model is configured: the default path needs no torch.
+        self.judge = judge or default_judge()
 
     # -- building ------------------------------------------------------------
 
@@ -105,6 +111,18 @@ class RiskService:
             for chunk in chunks:
                 for tag, sentence in equipment_mentions(chunk.content):
                     mentions.setdefault(tag, (chunk.page_from, sentence))
+                for claim in prose_claims(chunk.content, default_subject=reference):
+                    facts.append(
+                        type(claim)(
+                            **{
+                                **claim.__dict__,
+                                "document_id": document.id,
+                                "chunk_id": chunk.id,
+                                "page": chunk.page_from,
+                                "document_title": document.title or document.filename,
+                            }
+                        )
+                    )
                 for item in extract_facts(chunk.content, default_subject=reference):
                     facts.append(
                         type(item)(
@@ -161,7 +179,9 @@ class RiskService:
         documents = self._documents(principal)
         all_facts = [fact for document in documents for fact in document.facts]
         contradictions: list[Contradiction] = find_contradictions(all_facts)
-        register = build_register(documents, contradictions, today=today or date.today())
+        register = build_register(
+            documents, contradictions, today=today or date.today(), judge=self.judge
+        )
 
         existing = {
             row.key: row

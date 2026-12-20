@@ -654,9 +654,12 @@ is 0.70, chosen on the dev half. The measurement's own limits are in docs/NLI.md
 the two Arabic errors that arrive above every usable threshold, which is why the model is an
 opt-in extra and the lexical judge is the default.
 
-Not built: project and supplier profiles, and the wiring of the prose judge into the
-register's contradiction detection. Prose contradictions in the register are therefore still
-undetected, and that is a named gap rather than a clean sheet.
+The prose judge is wired into the register over a bounded candidate set - same subject, same
+prose attribute, different documents, at most six pairs per group - and an abstention is
+counted in the register's skipped list rather than read as agreement. The prose vocabulary
+is closed and narrow, and a position phrased outside it produces nothing.
+
+Not built: project and supplier profiles.
 
 ---
 

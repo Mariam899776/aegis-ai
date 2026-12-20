@@ -127,6 +127,8 @@ def test_coverage_says_what_was_compared() -> None:
 
 from datetime import date  # noqa: E402
 
+from app.services.risk.facts import Fact  # noqa: E402
+from app.services.risk.nli import DEFAULT_THRESHOLD, Judgement  # noqa: E402
 from app.services.risk.register import (  # noqa: E402
     BANDS,
     DocumentFacts,
@@ -561,6 +563,86 @@ def test_an_audit_finding_is_open_only_when_the_document_says_so_or_records_no_c
     assert (is_open, why) == (open_, reason)
     if open_:
         assert quote
+
+
+# ------------------------------------------------------- prose contradictions
+
+
+def prose(quote: str, subject: str, attribute: str, document_id=None):
+    return [
+        type(item)(
+            **{
+                **item.__dict__,
+                "document_id": document_id or uuid.uuid4(),
+                "quote": quote,
+                "subject": subject,
+                "attribute": attribute,
+                "kind": "prose",
+            }
+        )
+        for item in [
+            Fact(
+                subject=subject,
+                attribute=attribute,
+                kind="prose",
+                value="",
+                value_text="",
+                quote=quote,
+            )
+        ]
+    ]
+
+
+class SaysContradict:
+    def judge(self, premise, hypothesis, threshold=DEFAULT_THRESHOLD):
+        return Judgement("contradict", 0.93, False, "test judge: contradictory")
+
+
+class SaysNothing:
+    def judge(self, premise, hypothesis, threshold=DEFAULT_THRESHOLD):
+        return Judgement(None, 0.4, True, "test judge: abstained")
+
+
+def test_two_documents_holding_opposite_positions_in_prose_are_a_risk() -> None:
+    left = prose("The finding remains open.", "NW-C-2025-014", "finding_status", DOC_A)
+    right = prose("The finding was closed.", "NW-C-2025-014", "finding_status", DOC_B)
+    register = build_register(
+        (
+            document("Audit A", "audit_report", facts=left, document_id=DOC_A),
+            document("Audit B", "audit_report", facts=right, document_id=DOC_B),
+        ),
+        [],
+        today=TODAY,
+        judge=SaysContradict(),
+    )
+    items = [item for item in register.items if item.code == "contradictory_prose"]
+    assert len(items) == 1
+    assert len(items[0].evidence) == 2
+    assert items[0].severity == 4 and items[0].likelihood == 2
+
+
+def test_a_prose_abstention_is_reported_rather_than_read_as_agreement() -> None:
+    left = prose("The finding remains open.", "NW-C-2025-014", "finding_status", DOC_A)
+    right = prose("The finding was closed.", "NW-C-2025-014", "finding_status", DOC_B)
+    register = build_register(
+        (
+            document("Audit A", "audit_report", facts=left, document_id=DOC_A),
+            document("Audit B", "audit_report", facts=right, document_id=DOC_B),
+        ),
+        [],
+        today=TODAY,
+        judge=SaysNothing(),
+    )
+    assert not [item for item in register.items if item.code == "contradictory_prose"]
+    entry = [entry for entry in register.skipped if entry["code"] == "contradictory_prose"][0]
+    assert "1 abstained" in entry["reason"]
+    assert "not a clean pair" in entry["reason"]
+
+
+def test_with_no_prose_pairs_the_register_says_prose_is_not_checked() -> None:
+    register = build_register((document("Contract", "contract"),), [], today=TODAY)
+    entry = [entry for entry in register.skipped if entry["code"] == "contradictory_prose"][0]
+    assert "not detected" in entry["reason"]
 
 
 # ------------------------------------------------------------- against the database

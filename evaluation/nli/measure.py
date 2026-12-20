@@ -232,6 +232,21 @@ def main() -> None:
     labels_all, confidences_all = model_predictions(model, pairs)
     scored = {pair.id: (label, confidence) for pair, label, confidence in zip(pairs, labels_all, confidences_all)}
 
+    # One threshold for every language, chosen on the combined dev half.
+    #
+    # A per-language threshold was tried first and rejected: Arabic dev precision was
+    # already 1.00 at zero confidence, so the rule chose 0.00 for Arabic, bought no
+    # protection at all, and let two near-certain Arabic errors through on the test half.
+    # A threshold of zero on a judge that is not calibrated across languages is not a
+    # threshold. Until there is evidence that a per-language threshold helps, the global
+    # one applies to both.
+    global_threshold, global_rows = choose_threshold(
+        [scored[pair.id][0] for pair in dev],
+        [scored[pair.id][1] for pair in dev],
+        [pair.label for pair in dev],
+    )
+    results["abstention"]["global"] = {"chosen_on_dev": global_threshold, "dev_sweep": global_rows}
+
     for scope in ("all", "en", "ar"):
         dev_scope = dev if scope == "all" else [pair for pair in dev if pair.lang == scope]
         test_scope = test if scope == "all" else [pair for pair in test if pair.lang == scope]
@@ -239,9 +254,7 @@ def main() -> None:
         dev_confidences = [scored[pair.id][1] for pair in dev_scope]
         test_predictions = [scored[pair.id][0] for pair in test_scope]
         test_confidences = [scored[pair.id][1] for pair in test_scope]
-        threshold, rows = choose_threshold(
-            dev_predictions, dev_confidences, [pair.label for pair in dev_scope]
-        )
+        threshold, rows = global_threshold, global_rows
         results["model_scores"][scope] = {
             "dev": scores(dev_predictions, [pair.label for pair in dev_scope]),
             "test": scores(test_predictions, [pair.label for pair in test_scope]),

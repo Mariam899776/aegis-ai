@@ -33,6 +33,7 @@ from datetime import date, timedelta
 
 from app.services.risk.contradictions import Contradiction
 from app.services.risk.facts import Fact
+from app.services.risk.nli import LexicalJudge, ProseJudge
 
 CATEGORIES = (
     "contractual",
@@ -50,6 +51,11 @@ BANDS = ((1, 4, "low"), (5, 8, "medium"), (9, 12, "high"), (13, 16, "critical"))
 
 #: How far ahead an expiry counts as an upcoming risk.
 EXPIRY_HORIZON_DAYS = 60
+
+#: How many prose pairs one (subject, attribute) group may hand to the judge. The model
+#: costs roughly a second a pair, and a library with ten documents making the same claim
+#: would otherwise produce forty-five pairs about one question.
+MAX_PROSE_PAIRS = 6
 
 #: Attribute names as they are written in a sentence, for titles a person reads.
 ATTRIBUTE_LABELS = {
@@ -192,6 +198,7 @@ def build_register(
     contradictions: list[Contradiction],
     *,
     today: date,
+    judge: ProseJudge | None = None,
 ) -> Register:
     """Apply every rule to the documents. Pure: same inputs, same register."""
     register = Register(documents_seen=len(documents))
@@ -513,7 +520,81 @@ def build_register(
             "mean anything",
         )
 
-    # 7. coverage - documents that produced nothing the register could read.
+    # 7. contractual - two documents take opposite positions in prose.
+    #
+    # Bounded on purpose: only sentences that name a subject and carry a phrase from the
+    # closed prose vocabulary, only across different documents, and only a handful of pairs
+    # per (subject, attribute). The judge abstains rather than guessing, and every
+    # abstention is counted into the register's own report so a reader can see what it did
+    # not decide.
+    prose = [fact for document in documents for fact in document.facts if fact.kind == "prose"]
+    positions: dict[tuple[str, str], list[Fact]] = {}
+    for claim in prose:
+        positions.setdefault((claim.subject.lower(), claim.attribute), []).append(claim)
+
+    judge_ = judge or LexicalJudge()
+    judged = contradicted = abstained = 0
+    for (_lowered, attribute), positions_group in sorted(positions.items()):
+        pairs = [
+            (left, right)
+            for index, left in enumerate(positions_group)
+            for right in positions_group[index + 1 :]
+            if left.document_id != right.document_id
+        ][:MAX_PROSE_PAIRS]
+        prose_evidence: list[Evidence] = []
+        for left, right in pairs:
+            judged += 1
+            verdict = judge_.judge(left.quote, right.quote)
+            if verdict.abstained:
+                abstained += 1
+                continue
+            if verdict.label != "contradict":
+                continue
+            contradicted += 1
+            for fact in (left, right):
+                entry = _evidence(fact, titles)
+                if entry not in prose_evidence:
+                    prose_evidence.append(entry)
+        if prose_evidence:
+            subject = positions_group[0].subject
+            readable = attribute.replace("_", " ")
+            add(
+                RiskItem(
+                    category="contractual",
+                    nature="risk",
+                    code="contradictory_prose",
+                    title=(
+                        f"Two documents take opposite positions on the {readable} " f"for {subject}"
+                    ),
+                    severity=4,
+                    likelihood=2,
+                    rationale=(
+                        f"The same {readable} is stated in words rather than "
+                        "figures, and the prose judge called the pair contradictory. Severity 4 "
+                        "because two positions cannot both be true; likelihood 2 because a "
+                        "judged contradiction is less certain than a stated figure that differs, "
+                        "and the sentences are quoted for a reader to check."
+                    ),
+                    evidence=tuple(prose_evidence),
+                    subject=subject,
+                    discriminator=f"prose:{attribute}",
+                )
+            )
+
+    if judged == 0:
+        skip(
+            "contradictory_prose",
+            "no two documents took a position on the same prose attribute, so nothing was "
+            "judged: prose contradictions are not detected by this build",
+        )
+    elif abstained:
+        skip(
+            "contradictory_prose",
+            f"{judged} prose pair(s) judged, {contradicted} contradicted, {abstained} abstained: "
+            "an abstention is not a clean pair",
+        )
+
+    # 8. coverage - documents that produced nothing the register could read.
     #
     # This is a warning about the register's blind spots, not a contract risk, so it is
     # marked nature="coverage" and read separately from the risks.

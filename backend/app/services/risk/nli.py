@@ -202,6 +202,18 @@ class ModelJudge:
         return Judgement(label, confidence, False, f"the model chose {label} at {confidence:.2f}")
 
 
+def default_judge() -> ProseJudge:
+    """The judge to use: the model when one is configured, the lexical judge otherwise.
+
+    One threshold for every language. A per-language threshold was measured and rejected:
+    Arabic dev precision was already 1.00 at zero confidence, so the rule chose 0.00 for
+    Arabic and caught none of its errors.
+    """
+    if os.environ.get("AEGIS_NLI_MODEL"):
+        return ModelJudge()
+    return LexicalJudge()
+
+
 def judge(
     premise: str,
     hypothesis: str,

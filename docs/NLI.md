@@ -76,10 +76,16 @@ Per class, model, test half:
 
 By language, at each language's own threshold:
 
-| Language | Threshold chosen on dev | Accuracy | Contradict precision | Contradict recall |
+| Language | Accuracy | Contradict precision | Contradict recall |
 | --- | --- | --- | --- | --- |
-| English | 0.70 | 0.933 | 0.909 | 1.00 |
-| Arabic | 0.00 | 0.933 | 1.00 | 0.90 |
+| English | 0.933 | 0.909 | 1.00 |
+| Arabic | 0.933 | 1.00 | 0.90 |
+
+Both languages are reported at the single global threshold of 0.70. A per-language
+threshold was tried and rejected: Arabic dev precision was already 1.00 at zero confidence,
+so the rule chose 0.00 for Arabic, bought no protection, and let two near-certain errors
+through on the test half. A threshold of zero on a judge that is not calibrated across
+languages is not a threshold. The Arabic numbers above are the same predictions under 0.70.
 
 The margin over both baselines on the contradiction class is the reason the model route was
 taken: +0.20 precision over the lexical judge and +0.95 over the majority class.
@@ -112,15 +118,26 @@ Ships:
   degrading to the lexical judge.
 * The labelled set, the harness and `results.json`, so the numbers can be re-derived.
 
-Does not ship, and is a named gap rather than a clean sheet:
+Wired in, over a bounded candidate set:
 
-* The model is not wired into the register's contradiction detection yet. Prose
-  contradictions in the register therefore remain undetected; what the register detects is
-  numbers and dates. Wiring it in is the next step and needs a second decision: the model
-  runs on CPU at roughly a second per pair, so it belongs on a bounded set of candidate
-  pairs (same subject, same attribute, prose only), not on every sentence pair in a library.
-* No end-to-end measurement exists yet of contradictions found in the corpus's own prose.
-  This set measures the judge, not the pipeline.
+* The register pairs prose claims across documents on the same (subject, prose attribute),
+  at most six pairs per group, and judges each pair. A contradicted pair becomes a
+  `contradictory_prose` risk, severity 4 and likelihood 2, citing both sentences.
+* An abstention is counted and reported in the register's skipped list, never silently
+  treated as agreement: "3 prose pair(s) judged, 1 contradicted, 2 abstained: an
+  abstention is not a clean pair". When no two documents take a position on the same prose
+  attribute, the register says prose contradictions are not detected by this build rather
+  than leaving the reader to assume they were checked.
+* The prose vocabulary is closed and stated: finding status, payment status, delivery
+  status, reporting status, root-cause status. A position phrased outside those words
+  produces no claim, which is the same safe direction the value patterns fail in.
+
+Still open, and named:
+
+* No end-to-end measurement exists of contradictions found in the corpus's own prose. This
+  set measures the judge, not the pipeline.
+* The prose vocabulary is narrow by construction. A contradiction phrased as an opinion, a
+  hedge or a comparison produces nothing.
 
 ## Reproducing
 

@@ -244,6 +244,75 @@
     }
   },
   "abstention": {
+    "global": {
+      "chosen_on_dev": 0.7,
+      "dev_sweep": [
+        {
+          "threshold": 0.0,
+          "answered": 60,
+          "abstained": 0,
+          "accuracy": 0.95,
+          "contradict_precision": 0.909,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.5,
+          "answered": 60,
+          "abstained": 0,
+          "accuracy": 0.95,
+          "contradict_precision": 0.909,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.6,
+          "answered": 60,
+          "abstained": 0,
+          "accuracy": 0.95,
+          "contradict_precision": 0.909,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.7,
+          "answered": 58,
+          "abstained": 2,
+          "accuracy": 0.983,
+          "contradict_precision": 1.0,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.75,
+          "answered": 57,
+          "abstained": 3,
+          "accuracy": 0.982,
+          "contradict_precision": 1.0,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.8,
+          "answered": 56,
+          "abstained": 4,
+          "accuracy": 0.982,
+          "contradict_precision": 1.0,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.9,
+          "answered": 52,
+          "abstained": 8,
+          "accuracy": 1.0,
+          "contradict_precision": 1.0,
+          "contradict_recall": 1.0
+        },
+        {
+          "threshold": 0.95,
+          "answered": 50,
+          "abstained": 10,
+          "accuracy": 1.0,
+          "contradict_precision": 1.0,
+          "contradict_recall": 0.95
+        }
+      ]
+    },
     "all": {
       "chosen_on_dev": 0.7,
       "dev_sweep": [
@@ -326,67 +395,67 @@
       "dev_sweep": [
         {
           "threshold": 0.0,
-          "answered": 30,
+          "answered": 60,
           "abstained": 0,
-          "accuracy": 0.9,
-          "contradict_precision": 0.833,
+          "accuracy": 0.95,
+          "contradict_precision": 0.909,
           "contradict_recall": 1.0
         },
         {
           "threshold": 0.5,
-          "answered": 30,
+          "answered": 60,
           "abstained": 0,
-          "accuracy": 0.9,
-          "contradict_precision": 0.833,
+          "accuracy": 0.95,
+          "contradict_precision": 0.909,
           "contradict_recall": 1.0
         },
         {
           "threshold": 0.6,
-          "answered": 30,
+          "answered": 60,
           "abstained": 0,
-          "accuracy": 0.9,
-          "contradict_precision": 0.833,
+          "accuracy": 0.95,
+          "contradict_precision": 0.909,
           "contradict_recall": 1.0
         },
         {
           "threshold": 0.7,
-          "answered": 28,
+          "answered": 58,
           "abstained": 2,
-          "accuracy": 0.964,
+          "accuracy": 0.983,
           "contradict_precision": 1.0,
           "contradict_recall": 1.0
         },
         {
           "threshold": 0.75,
-          "answered": 27,
+          "answered": 57,
           "abstained": 3,
-          "accuracy": 0.963,
+          "accuracy": 0.982,
           "contradict_precision": 1.0,
           "contradict_recall": 1.0
         },
         {
           "threshold": 0.8,
-          "answered": 26,
+          "answered": 56,
           "abstained": 4,
-          "accuracy": 0.962,
+          "accuracy": 0.982,
           "contradict_precision": 1.0,
           "contradict_recall": 1.0
         },
         {
           "threshold": 0.9,
-          "answered": 23,
-          "abstained": 7,
+          "answered": 52,
+          "abstained": 8,
           "accuracy": 1.0,
           "contradict_precision": 1.0,
           "contradict_recall": 1.0
         },
         {
           "threshold": 0.95,
-          "answered": 22,
-          "abstained": 8,
+          "answered": 50,
+          "abstained": 10,
           "accuracy": 1.0,
           "contradict_precision": 1.0,
-          "contradict_recall": 0.9
+          "contradict_recall": 0.95
         }
       ],
       "test_at_threshold": {
@@ -399,75 +468,75 @@
       }
     },
     "ar": {
-      "chosen_on_dev": 0.0,
+      "chosen_on_dev": 0.7,
       "dev_sweep": [
         {
           "threshold": 0.0,
-          "answered": 30,
+          "answered": 60,
           "abstained": 0,
-          "accuracy": 1.0,
-          "contradict_precision": 1.0,
+          "accuracy": 0.95,
+          "contradict_precision": 0.909,
           "contradict_recall": 1.0
         },
         {
           "threshold": 0.5,
-          "answered": 30,
+          "answered": 60,
           "abstained": 0,
-          "accuracy": 1.0,
-          "contradict_precision": 1.0,
+          "accuracy": 0.95,
+          "contradict_precision": 0.909,
           "contradict_recall": 1.0
         },
         {
           "threshold": 0.6,
-          "answered": 30,
+          "answered": 60,
           "abstained": 0,
-          "accuracy": 1.0,
-          "contradict_precision": 1.0,
+          "accuracy": 0.95,
+          "contradict_precision": 0.909,
           "contradict_recall": 1.0
         },
         {
           "threshold": 0.7,
-          "answered": 30,
-          "abstained": 0,
-          "accuracy": 1.0,
+          "answered": 58,
+          "abstained": 2,
+          "accuracy": 0.983,
           "contradict_precision": 1.0,
           "contradict_recall": 1.0
         },
         {
           "threshold": 0.75,
-          "answered": 30,
-          "abstained": 0,
-          "accuracy": 1.0,
+          "answered": 57,
+          "abstained": 3,
+          "accuracy": 0.982,
           "contradict_precision": 1.0,
           "contradict_recall": 1.0
         },
         {
           "threshold": 0.8,
-          "answered": 30,
-          "abstained": 0,
-          "accuracy": 1.0,
+          "answered": 56,
+          "abstained": 4,
+          "accuracy": 0.982,
           "contradict_precision": 1.0,
           "contradict_recall": 1.0
         },
         {
           "threshold": 0.9,
-          "answered": 29,
-          "abstained": 1,
+          "answered": 52,
+          "abstained": 8,
           "accuracy": 1.0,
           "contradict_precision": 1.0,
           "contradict_recall": 1.0
         },
         {
           "threshold": 0.95,
-          "answered": 28,
-          "abstained": 2,
+          "answered": 50,
+          "abstained": 10,
           "accuracy": 1.0,
           "contradict_precision": 1.0,
-          "contradict_recall": 1.0
+          "contradict_recall": 0.95
         }
       ],
       "test_at_threshold": {
-        "threshold": 0.0,
+        "threshold": 0.7,
         "answered": 30,
         "abstained": 0,
         "accuracy": 0.933,

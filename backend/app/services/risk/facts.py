@@ -239,6 +239,70 @@ def audit_finding(text: str) -> tuple[bool, str, str]:
     return False, "", "the document states no finding"
 
 
+#: Prose attributes: positions a sentence can take without stating a number or a date.
+#: Closed like every other vocabulary here, and stated rather than inferred: a sentence
+#: whose position is phrased outside these words produces no claim, and the register says
+#: how many documents produced no prose claim at all.
+PROSE_ATTRIBUTES: dict[str, tuple[str, ...]] = {
+    "finding_status": ("closed", "open", "resolved", "remediated"),
+    "payment_status": ("paid", "unpaid", "settled", "overdue"),
+    "delivery_status": ("on time", "late", "delayed", "early", "missed"),
+    "reporting_status": ("reported", "not reported", "unreported", "notified"),
+    "root_cause_status": ("root cause", "cause identified", "cause not"),
+}
+
+
+#: Compiled once, with word boundaries: "open" must not match "opens", or a sentence about
+#: a canteen becomes a claim about an audit finding.
+PROSE_ATTRIBUTE_PATTERNS = {
+    attribute: tuple(re.compile(rf"\b{re.escape(phrase)}\b") for phrase in phrases)
+    for attribute, phrases in PROSE_ATTRIBUTES.items()
+}
+
+
+def _prose_attribute(sentence: str) -> str | None:
+    lowered = sentence.lower()
+    for attribute, patterns in PROSE_ATTRIBUTE_PATTERNS.items():
+        if any(pattern.search(lowered) for pattern in patterns):
+            return attribute
+    return None
+
+
+def prose_claims(text: str, default_subject: str | None = None) -> list[Fact]:
+    """Sentences that state a position without stating a number or a date.
+
+    These are the sentences the deterministic layer cannot compare: "the finding was
+    closed" against "the finding remains open" share a subject and an attribute and
+    disagree in words. They are emitted as facts of kind ``prose`` with an empty value, so
+    the register can pair them without pretending they carry a figure.
+
+    A sentence qualifies when it names a subject (its own or the document's) and carries a
+    phrase from PROSE_ATTRIBUTES. A sentence that states a number or a date is left to the
+    deterministic layer, which compares those exactly.
+    """
+    claims: list[Fact] = []
+    for sentence in sentences(text):
+        subject = _subject(sentence) or default_subject
+        if subject is None:
+            continue
+        attribute = _prose_attribute(sentence)
+        if attribute is None:
+            continue
+        if _money(sentence) or _percent(sentence) or _days(sentence) or _date(sentence):
+            continue
+        claims.append(
+            Fact(
+                subject=subject,
+                attribute=attribute,
+                kind="prose",
+                value="",
+                value_text="",
+                quote=sentence,
+            )
+        )
+    return claims
+
+
 def _subject(sentence: str) -> str | None:
     for pattern in SUBJECT_PATTERNS:
         match = pattern.search(sentence)

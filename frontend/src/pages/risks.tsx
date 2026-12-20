@@ -163,7 +163,7 @@ export function RisksPage() {
             {built.skipped.length > 0 ? (
               <>
                 <p className="text-xs uppercase tracking-wide text-ink-muted">
-                  Rules that found nothing
+                  Rules that found nothing, and what could not be decided
                 </p>
                 <ul className="mt-2 space-y-1 text-xs text-ink-muted">
                   {built.skipped.map((entry) => (
@@ -174,7 +174,9 @@ export function RisksPage() {
                 </ul>
               </>
             ) : (
-              <p className="text-sm text-ink-muted">Every rule found something to report.</p>
+              <p className="text-sm text-ink-muted">
+                Every rule found something to report, and nothing was left undecided.
+              </p>
             )}
           </CardContent>
         </Card>
