@@ -1,15 +1,19 @@
 # AEGIS AI
 
-**Enterprise Intelligence & Risk Analysis Platform.**
-Turn unstructured enterprise documents into verified, connected, actionable intelligence.
+Document question answering where every citation is checked against what was actually retrieved.
+Six of thirteen planned milestones are built; the rest is documented design in the roadmap below.
 
-AEGIS AI ingests contracts, financial reports, project documentation, supplier reports, incident
+Today it ingests contracts, financial reports, project documentation, supplier reports, incident
 reports, safety policies, technical manuals, compliance documents and audit reports; extracts their
 structure; builds an evidence-backed knowledge graph; retrieves across dense, sparse and graph
-signals; detects contradictions; scores operational risk; and produces reports where **every
-factual claim is traceable to the exact passage that supports it**.
+signals; and produces answers where **every factual claim is traceable to the exact passage that
+supports it**.
 
-If the evidence does not support an answer, the platform says so. It does not fill the gap.
+If the evidence does not support an answer, it says so. It does not fill the gap.
+
+The longer-term ambition, once the remaining milestones land, is an enterprise intelligence and
+risk platform that also detects contradictions and scores operational risk across a document set.
+That work is not built yet and is tracked milestone by milestone in the roadmap.
 
 ---
 
