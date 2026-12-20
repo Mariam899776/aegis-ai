@@ -26,6 +26,10 @@ FROM chunks c
 WHERE c.organization_id = CAST(:organization_id AS uuid)
   AND c.document_id = ANY(CAST(:document_ids AS uuid[]))
   AND {vector} @@ to_tsquery('{config}', :query)
+  -- Parent chunks are containers: they hold the same text as their children and are never
+  -- embedded, so a parent returned here can only occupy a result slot with no vector behind
+  -- it. They were doing exactly that, and the slots they took were slots a real chunk lost.
+  AND COALESCE(c.metadata ->> 'is_parent', 'false') <> 'true'
 ORDER BY score DESC
 LIMIT CAST(:limit AS integer)
 """

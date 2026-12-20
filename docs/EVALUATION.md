@@ -31,9 +31,9 @@ HTTP surface), 63 documents, 214 answerable questions, top 5:
 
 | Mode | recall@1 | recall@3 | recall@5 | MRR | mean latency |
 | --- | --- | --- | --- | --- | --- |
-| dense | 0.509 | 0.710 | 0.794 | 0.623 | 31 ms |
-| hybrid | 0.519 | 0.766 | 0.855 | 0.660 | 34 ms |
-| hybrid + rerank | 0.607 | 0.785 | 0.827 | 0.711 | 757 ms |
+| dense | 0.509 | 0.710 | 0.794 | 0.623 | 33 ms |
+| hybrid | 0.584 | 0.748 | 0.846 | 0.697 | 34 ms |
+| hybrid + rerank | 0.607 | 0.780 | 0.832 | 0.710 | 1245 ms |
 
 These are the numbers after the contextual-index fix described below. Before it, the same run
 scored dense 0.383 / 0.664 / 0.724, hybrid 0.481 / 0.682 / 0.766 and hybrid+rerank 0.607 / 0.785 /
@@ -56,10 +56,16 @@ the title and liability chunks. Chunks are now embedded and lexically indexed un
 name and section path, while the stored content that citations quote stays clean, so a prefix can
 never appear in a quote.
 
-The contract-value questions (`c5b`, `c7b`, `c8b`, `y3b`-`y8b`) still miss in every mode after
-that fix, so the diagnosis was incomplete for that exact class: the identifier is now in the
-indexed text and they still do not rank. The overall gain is real and measured; the cause of
-those remaining misses is not diagnosed, and no claim is made about it here.
+The contract-value questions still missed after that fix, so the answering chunk was probed
+directly: its top 20 chunks in both modes, printed with scores. The chunk holding the value was
+absent from all 20, while the list was crowded with parent chunks scoring exactly 0.000. Parents
+hold the same text as their children and are never embedded, so a parent that the lexical search
+returns can only take a slot with no vector behind it, and every slot it takes is a slot a real
+chunk loses. The lexical query now excludes them.
+
+That fixed the class it was aimed at. Hybrid recall@1 went 0.519 to 0.584, MRR 0.660 to 0.697, and
+the misses fell from ten to five (`c3b`, `y8b`, and three paraphrase questions). Recall@5 moved
+0.855 to 0.846, which is the trade this fix makes and is not rounded away.
 
 ## What this does not measure yet
 
