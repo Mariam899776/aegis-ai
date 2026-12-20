@@ -147,7 +147,7 @@ export const APP_ROUTES: AppRoute[] = [
     label: "Supplier Intelligence",
     icon: Truck,
     group: "Intelligence",
-    milestone: 9,
+    milestone: null,
     description: "Supplier risk profile, contracts and incidents.",
   },
   {

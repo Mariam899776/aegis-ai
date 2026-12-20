@@ -14,6 +14,7 @@ import { GraphPage } from "@/pages/graph";
 import { ProcessingPage } from "@/pages/processing";
 import { RetrievalPage } from "@/pages/retrieval";
 import { RisksPage } from "@/pages/risks";
+import { SuppliersPage } from "@/pages/suppliers";
 import { UploadPage } from "@/pages/upload";
 import { LoginPage } from "@/pages/login";
 import { NotFoundPage } from "@/pages/not-found";
@@ -43,6 +44,7 @@ const IMPLEMENTED: Record<string, React.ReactElement> = {
   "/retrieval": <RetrievalPage />,
   "/chat": <ChatPage />,
   "/evidence": <EvidencePage />,
+  "/suppliers": <SuppliersPage />,
   "/graph": <GraphPage />,
   "/risks": <RisksPage />,
   "/agent": <AgentPage />,
