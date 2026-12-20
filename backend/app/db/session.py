@@ -19,15 +19,18 @@ from app.core.logging import get_logger
 
 logger = get_logger(__name__)
 
-_engine: Engine | None = None
-_session_factory: sessionmaker[Session] | None = None
+# Engines and factories are cached per database URL rather than globally: the
+# API, a background worker and a test can each run with their own settings, and a
+# worker must never inherit a factory built from a different configuration.
+_engines: dict[str, Engine] = {}
+_factories: dict[str, sessionmaker[Session]] = {}
 
 
 def get_engine(settings: Settings | None = None) -> Engine:
-    global _engine
-    if _engine is None:
-        settings = settings or get_settings()
-        _engine = create_engine(
+    settings = settings or get_settings()
+    engine = _engines.get(settings.db.url)
+    if engine is None:
+        engine = create_engine(
             settings.db.url,
             pool_pre_ping=True,
             pool_size=settings.db.pool_size,
@@ -37,31 +40,38 @@ def get_engine(settings: Settings | None = None) -> Engine:
             echo=settings.db.echo,
             connect_args={"connect_timeout": 5},
         )
-    return _engine
+        _engines[settings.db.url] = engine
+    return engine
 
 
 def get_session_factory(settings: Settings | None = None) -> sessionmaker[Session]:
-    global _session_factory
-    if _session_factory is None:
-        _session_factory = sessionmaker(
+    settings = settings or get_settings()
+    factory = _factories.get(settings.db.url)
+    if factory is None:
+        factory = sessionmaker(
             bind=get_engine(settings), autoflush=False, autocommit=False, expire_on_commit=False
         )
-    return _session_factory
+        _factories[settings.db.url] = factory
+    return factory
 
 
 def dispose_engine() -> None:
     """Release pooled connections (used on shutdown and in tests)."""
-    global _engine, _session_factory
-    if _engine is not None:
-        _engine.dispose()
-    _engine = None
-    _session_factory = None
+    for engine in _engines.values():
+        engine.dispose()
+    _engines.clear()
+    _factories.clear()
 
 
 @contextmanager
-def session_scope() -> Iterator[Session]:
-    """Transactional scope for background work and scripts."""
-    session = get_session_factory()()
+def session_scope(settings: Settings | None = None) -> Iterator[Session]:
+    """Transactional scope for background work and scripts.
+
+    Takes the settings explicitly so a worker uses the same configuration as the
+    application that queued the job, rather than whatever the process environment
+    happens to hold.
+    """
+    session = get_session_factory(settings)()
     try:
         yield session
         session.commit()
@@ -72,13 +82,13 @@ def session_scope() -> Iterator[Session]:
         session.close()
 
 
-def get_db() -> Generator[Session, None, None]:
+def get_db(settings: Settings | None = None) -> Generator[Session, None, None]:
     """FastAPI dependency yielding a request-scoped session.
 
     The session is rolled back when the request fails so a partially applied
     write never survives an exception.
     """
-    session = get_session_factory()()
+    session = get_session_factory(settings)()
     try:
         yield session
     except Exception:

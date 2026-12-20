@@ -18,7 +18,9 @@ from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging, get_logger
 from app.core.middleware import RequestContextMiddleware
-from app.db.session import dispose_engine
+from app.db.session import dispose_engine, get_session_factory
+from app.services.ingestion.runner import InlineRunner, ThreadedRunner
+from app.services.ingestion.storage import DocumentStorage
 
 logger = get_logger(__name__)
 
@@ -45,6 +47,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         deployment_mode=settings.deployment_mode.value,
     )
     yield
+    runner = getattr(app.state, "runner", None)
+    if runner is not None:
+        runner.shutdown()
     dispose_engine()
     logger.info("application_stopped")
 
@@ -63,6 +68,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.settings = settings
+    app.state.session_factory = get_session_factory(settings)
+    app.state.storage = DocumentStorage(settings.storage_root)
+    app.state.runner = (
+        InlineRunner(settings, app.state.storage)
+        if settings.ingestion_inline
+        else ThreadedRunner(settings, app.state.storage)
+    )
 
     app.add_middleware(RequestContextMiddleware)
     app.add_middleware(

@@ -10,7 +10,6 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.errors import ForbiddenError, UnauthorizedError
-from app.db.session import get_db
 from app.services.auth.service import AuthService
 from app.services.tenancy.service import Principal, TenancyService
 
@@ -27,8 +26,21 @@ def get_app_settings(request: Request) -> Settings:
     return request.app.state.settings
 
 
-def get_session() -> Generator[Session, None, None]:
-    yield from get_db()
+def get_session(request: Request) -> Generator[Session, None, None]:
+    """A session bound to this application instance's engine.
+
+    Using the app's factory rather than a process-wide one keeps a test, a
+    worker or a second instance from sharing an engine built for another
+    configuration.
+    """
+    session = request.app.state.session_factory()
+    try:
+        yield session
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        session.close()
 
 
 def get_auth_service(

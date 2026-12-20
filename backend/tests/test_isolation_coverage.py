@@ -24,6 +24,9 @@ ISOLATION_COVERAGE: dict[str, str] = {
     "roles": "tests/test_tenant_isolation.py",
     "memberships": "tests/test_tenant_isolation.py",
     "audit_logs": "tests/test_tenant_isolation.py",  # via GET /audit/logs
+    "document_pages": "tests/test_tenant_isolation.py",
+    "chunks": "tests/test_tenant_isolation.py",
+    "ingestion_jobs": "tests/test_tenant_isolation.py",
 }
 
 

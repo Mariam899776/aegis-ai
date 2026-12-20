@@ -81,6 +81,23 @@ class DocumentStatus(str, enum.Enum):
     QUARANTINED = "quarantined"
 
 
+class IngestionStatus(str, enum.Enum):
+    QUEUED = "queued"
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+
+
+class IngestionStage(str, enum.Enum):
+    QUEUED = "queued"
+    VALIDATING = "validating"
+    PARSING = "parsing"
+    OCR = "ocr"
+    CHUNKING = "chunking"
+    INDEXING = "indexing"
+    DONE = "done"
+
+
 class AuditOutcome(str, enum.Enum):
     SUCCESS = "success"
     DENIED = "denied"

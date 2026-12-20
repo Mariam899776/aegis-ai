@@ -148,10 +148,7 @@ duplicate email on register.
 
 ---
 
-## Documents - Milestone 3 (permission endpoints are live now)
-
-Implemented now: `GET /documents/{id}/permissions` and `PUT /documents/{id}/permissions`, which is
-what makes document-level access enforceable before upload exists.
+## Documents - live (Milestone 3)
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -171,14 +168,14 @@ duplicate_document` with the existing document id).
 
 ---
 
-## Ingestion and processing - Milestone 3
+## Ingestion and processing - live (Milestone 3)
 
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/ingestion/jobs` | Queue view: status, stage, attempts, errors |
 | GET | `/ingestion/jobs/{id}` | One job with per-stage timings |
 | POST | `/ingestion/jobs/{id}/retry` | Retry a failed job (bounded) |
-| GET | `/ingestion/stream` | SSE stream of job state changes for the processing monitor |
+| GET | `/ingestion/stream` | SSE stream of job state changes (arrives with chat streaming in Milestone 8; the monitor polls today) |
 
 ---
 

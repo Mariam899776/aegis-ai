@@ -13,6 +13,7 @@ from app.api.v1.endpoints import (
     auth,
     documents,
     health,
+    ingestion,
     organizations,
     roles,
     system,
@@ -27,4 +28,5 @@ api_router.include_router(organizations.router)
 api_router.include_router(users.router)
 api_router.include_router(roles.router)
 api_router.include_router(documents.router)
+api_router.include_router(ingestion.router)
 api_router.include_router(audit.router)

@@ -1,0 +1,9 @@
+NORTHWIND INDUSTRIAL GROUP
+Safety Policy SP-04: Conveyor Maintenance
+Issued 4 April 2023. Superseded 1 March 2025.
+
+Bearings on all conveyors shall be inspected every 18 months. Any conveyor showing
+vibration above 4.5 mm/s shall be stopped immediately and inspected.
+
+This policy was superseded by SP-04 revision 2 (March 2025), which reduced the
+inspection interval to 12 months and the vibration threshold to 3.5 mm/s.

@@ -106,3 +106,46 @@ export interface Page<T> {
   items: T[];
   meta: PageMeta;
 }
+
+export interface DocumentSummary {
+  id: string;
+  filename: string;
+  title: string | null;
+  content_type: string;
+  byte_size: number;
+  sha256: string;
+  document_type: string;
+  status: string;
+  page_count: number | null;
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IngestionJob {
+  id: string;
+  document_id: string;
+  status: string;
+  stage: string;
+  attempt: number;
+  error_code: string | null;
+  error_detail: string | null;
+  metrics: Record<string, number | string | number[]>;
+  started_at: string | null;
+  finished_at: string | null;
+  created_at: string;
+}
+
+export interface DocumentDetail extends DocumentSummary {
+  extra: Record<string, unknown>;
+  job: IngestionJob | null;
+}
+
+export interface DocumentPageText {
+  page_number: number;
+  label: string | null;
+  text: string;
+  char_count: number;
+  is_scanned: boolean;
+  ocr_applied: boolean;
+}

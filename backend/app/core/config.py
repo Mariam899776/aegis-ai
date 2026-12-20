@@ -153,6 +153,12 @@ class Settings(BaseSettings):
     neo4j: Neo4jSettings = Field(default_factory=Neo4jSettings)
     security: SecuritySettings = Field(default_factory=SecuritySettings)
 
+    # Ingestion.
+    storage_root: str = str(BASE_DIR / ".data" / "storage")
+    #: Run ingestion in the request/worker thread instead of a background pool.
+    #: Tests set this so the pipeline is deterministic; demo mode uses the pool.
+    ingestion_inline: bool = False
+
     # Retrieval defaults. Tunable per request in later milestones; recorded here
     # so experiments and evaluation runs are reproducible.
     chunk_size_tokens: int = 512

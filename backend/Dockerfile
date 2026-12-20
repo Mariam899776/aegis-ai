@@ -21,8 +21,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPATH=/app
 
 # libpq for psycopg, curl for the container healthcheck, tini for signal handling.
+# tesseract-ocr is the OCR engine for scanned pages. Without it a scanned
+# document fails with `ocr_unavailable` rather than silently indexing empty text.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      libpq5 curl tini \
+      libpq5 curl tini tesseract-ocr \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --uid 10001 aegis
 

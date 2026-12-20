@@ -51,7 +51,7 @@ export const APP_ROUTES: AppRoute[] = [
     label: "Document Management",
     icon: FileStack,
     group: "Documents",
-    milestone: 3,
+    milestone: null,
     description: "Browse, filter and manage the document corpus.",
   },
   {
@@ -59,7 +59,7 @@ export const APP_ROUTES: AppRoute[] = [
     label: "Document Upload",
     icon: FileUp,
     group: "Documents",
-    milestone: 3,
+    milestone: null,
     description: "Validated multi-format upload with duplicate detection.",
   },
   {
@@ -67,7 +67,7 @@ export const APP_ROUTES: AppRoute[] = [
     label: "Processing Monitor",
     icon: Activity,
     group: "Documents",
-    milestone: 4,
+    milestone: null,
     description: "Live ingestion, parsing and embedding progress.",
   },
   {

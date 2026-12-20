@@ -15,10 +15,13 @@ from app.db.models.enums import (
     DocumentPermissionLevel,
     DocumentStatus,
     DocumentType,
+    IngestionStage,
+    IngestionStatus,
     Permission,
     RoleName,
     SubjectType,
 )
+from app.db.models.ingestion import Chunk, DocumentPage, IngestionJob
 from app.db.models.organization import Organization, slugify
 from app.db.models.role import Membership, Role
 from app.db.models.user import RefreshToken, User
@@ -28,11 +31,16 @@ __all__ = [
     "AuditLog",
     "AuditOutcome",
     "Base",
+    "Chunk",
     "Document",
+    "DocumentPage",
     "DocumentPermission",
     "DocumentPermissionLevel",
     "DocumentStatus",
     "DocumentType",
+    "IngestionJob",
+    "IngestionStage",
+    "IngestionStatus",
     "Membership",
     "Organization",
     "Permission",

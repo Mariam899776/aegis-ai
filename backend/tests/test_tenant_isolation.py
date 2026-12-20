@@ -57,6 +57,7 @@ def two_tenants(api: TestClient, register_org, add_member, db: Session):
     db.flush()
 
     return {
+        "_session": db,
         "a": a,
         "b": b,
         "a_analyst": a_analyst,
@@ -248,3 +249,60 @@ def test_audit_log_requires_the_permission(api: TestClient, two_tenants) -> None
         api.get("/api/v1/audit/logs", headers=two_tenants["a_analyst"]["headers"]).status_code
         == 403
     )
+
+
+def test_document_content_endpoints_are_tenant_scoped(api: TestClient, two_tenants) -> None:
+    """Pages, chunks, delete and reprocess all refuse a foreign document id."""
+    a = two_tenants["a"]
+    foreign = str(two_tenants["b_doc"].id)
+
+    assert api.get(f"/api/v1/documents/{foreign}", headers=a["headers"]).status_code == 404
+    assert api.get(f"/api/v1/documents/{foreign}/pages", headers=a["headers"]).status_code == 404
+    assert api.get(f"/api/v1/documents/{foreign}/chunks", headers=a["headers"]).status_code == 404
+    assert (
+        api.post(f"/api/v1/documents/{foreign}/reprocess", headers=a["headers"]).status_code == 404
+    )
+    assert api.delete(f"/api/v1/documents/{foreign}", headers=a["headers"]).status_code == 404
+
+    # The other tenant's document still exists and is readable by its owner.
+    assert (
+        api.get(f"/api/v1/documents/{foreign}", headers=two_tenants["b"]["headers"]).status_code
+        == 200
+    )
+
+
+def test_ingestion_jobs_are_tenant_scoped(api: TestClient, two_tenants) -> None:
+    from app.db.models import IngestionJob
+
+    b_doc = two_tenants["b_doc"]
+    job = IngestionJob(
+        organization_id=b_doc.organization_id,
+        document_id=b_doc.id,
+        attempt=1,
+    )
+    session = two_tenants["_session"]
+    session.add(job)
+    session.flush()
+
+    a = two_tenants["a"]
+    assert api.get(f"/api/v1/ingestion/jobs/{job.id}", headers=a["headers"]).status_code == 404
+    assert (
+        api.post(f"/api/v1/ingestion/jobs/{job.id}/retry", headers=a["headers"]).status_code == 404
+    )
+
+    listed = api.get("/api/v1/ingestion/jobs", headers=a["headers"]).json()
+    assert all(item["id"] != str(job.id) for item in listed["items"])
+
+    assert (
+        api.get(f"/api/v1/ingestion/jobs/{job.id}", headers=two_tenants["b"]["headers"]).status_code
+        == 200
+    )
+
+
+def test_document_lists_only_show_the_callers_tenant(api: TestClient, two_tenants) -> None:
+    a, b = two_tenants["a"], two_tenants["b"]
+    a_docs = api.get("/api/v1/documents", headers=a["headers"]).json()["items"]
+    b_docs = api.get("/api/v1/documents", headers=b["headers"]).json()["items"]
+    assert {doc["id"] for doc in a_docs}.isdisjoint({doc["id"] for doc in b_docs})
+    assert any(doc["filename"] == "tenant-a-contract.pdf" for doc in a_docs)
+    assert any(doc["filename"] == "tenant-b-contract.pdf" for doc in b_docs)

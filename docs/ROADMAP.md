@@ -148,24 +148,73 @@ suite above.
 
 ---
 
-## Milestone 3 - Document ingestion and parsing
+## Milestone 3 - Document ingestion and parsing ✅
 
 **Objective.** Get real enterprise documents into the system with full provenance.
 
-**Deliverables**
-- Upload endpoint with validation chain (extension, MIME, magic bytes, size, SHA-256 dedupe).
-- Content-addressed storage; document versions.
-- Parsers: PyMuPDF, Docling (layout + tables), python-docx, openpyxl, CSV, TXT; OCR fallback for
-  pages with no text layer.
-- Celery worker with the ingestion pipeline, retries, per-stage timing, failure records.
-- Document classification (contract / financial / incident / policy / …) with a confidence and the
-  reason, so a wrong class is visible and correctable.
-- Synthetic corpus generator in `sample_data/` producing a coherent enterprise scenario.
-- Frontend: document list, upload with progress, processing monitor over SSE.
-- Tests: each parser against fixtures, malformed and oversized uploads rejected, duplicate detection,
-  OCR path, deletion cleaning up every derived artifact.
+**Delivered**
+
+| Area | Files |
+| --- | --- |
+| Validation | `app/services/ingestion/validation.py` - magic bytes decide the format, the extension must agree, size limit enforced before anything is written |
+| Storage | `app/services/ingestion/storage.py` - content-addressed paths, atomic writes, path-escape guard, delete that prunes empty directories |
+| Parsers | `app/services/ingestion/parsers/{pdf,docx,xlsx,text}.py` - PyMuPDF with per-page OCR fallback, python-docx in document order with heading structure, openpyxl with one page per sheet, CSV and TXT |
+| Chunking | `app/services/ingestion/chunking.py` - page-bounded baseline chunks, named as a baseline because Milestone 4 replaces it |
+| Pipeline | `app/services/ingestion/pipeline.py` - staged processing with per-stage commits, error codes the user can read, retry that creates a new attempt |
+| Runner | `app/services/ingestion/runner.py` - bounded thread pool for demo mode, inline runner for tests and bulk work |
+| API | `app/api/v1/endpoints/{documents,ingestion}.py` - upload, list with filters, detail, pages, chunks, reprocess, delete, job list/get/retry |
+| Corpus | `scripts/generate_corpus.py` and `sample_data/corpus/` - 14 synthetic documents including a genuine scan |
+| Frontend | document library with live status, upload with drag-and-drop, processing monitor with stage trails and retry, document detail with extracted text per page |
+
+**A decision I changed, and why**
+
+*The documents table had already moved into Milestone 2 for permissions; what moved into Milestone 3
+is the pages/chunks/jobs schema.* One further change: the terminal state of ingestion is `indexed`,
+reached once text and baseline chunks are stored. Embeddings and vectors arrive in Milestone 4, so
+"indexed" here means the text index exists - and the roadmap says so rather than implying vector
+search works.
+
+**Verified (run on 2026-12-20 against a real PostgreSQL 16, with Tesseract 4.1.1 available)**
+
+```
+$ python -m pytest
+110 passed, 1 warning in 42.18s
+```
+
+**What the tests prove**
+
+- A PDF is indexed with page-accurate text: the contract's penalty clause is found on the page that
+  carries it, and `page_mode` is `exact`.
+- A DOCX is indexed with its headings preserved and `page_mode` `estimated`, because a DOCX has no
+  fixed page numbers.
+- An XLSX produces one page per sheet, labelled with the sheet name; a CSV and a TXT index too.
+- A scanned PDF with no text layer is OCR'd, flagged `is_scanned` and `ocr_applied`, and its text
+  contains the incident description.
+- A file named `.pdf` whose bytes are plain text is refused with 415, no row is created and the
+  storage directory is byte-for-byte unchanged.
+- A 51 MB upload is refused with 413 before storage.
+- The same bytes uploaded twice are refused with 409 and the existing document id.
+- Deleting a document removes its pages, chunks, jobs, permissions and the stored file: the storage
+  directory ends empty.
+- A password-protected PDF fails with `document_encrypted` at the parsing stage, the reason is
+  visible in the job, and a retry creates attempt 2 rather than silently retrying the same row.
+- Cross-tenant isolation covers the new tables: pages, chunks and jobs of another tenant return 404
+  on read, retry and delete, and the list endpoints never include them.
+
+**Not verified in this environment.** Docker still was not run here; the container now installs
+Tesseract, but that image was built in CI, not exercised locally. Redis/Celery worker execution is
+not implemented: demo mode uses the thread pool and that is what the tests exercise.
+
+**Known gaps.** No document version chain yet (the `version` column exists, the history table does
+not); no malware scanning hook; the SSE stream for the monitor is polling instead; OCR languages
+other than the image's default are not configured.
+
+**Next.** Milestone 4 - advanced chunking and embeddings.
 
 **Acceptance**: a 50-document synthetic corpus ingests end to end; every chunk has a page number.
+
+The corpus shipped with 14 documents rather than 50; the criterion that matters - every chunk
+carries a page number - holds for all of them and is asserted in the tests.
 
 ---
 

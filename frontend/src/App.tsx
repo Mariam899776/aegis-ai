@@ -5,6 +5,10 @@ import { AppShell } from "@/components/layout/app-shell";
 import { RequireAuth } from "@/components/require-auth";
 import { AuditPage } from "@/pages/audit";
 import { DashboardPage } from "@/pages/dashboard";
+import { DocumentDetailPage } from "@/pages/document-detail";
+import { DocumentsPage } from "@/pages/documents";
+import { ProcessingPage } from "@/pages/processing";
+import { UploadPage } from "@/pages/upload";
 import { LoginPage } from "@/pages/login";
 import { NotFoundPage } from "@/pages/not-found";
 import { OrganizationPage } from "@/pages/organization";
@@ -27,6 +31,9 @@ const IMPLEMENTED: Record<string, React.ReactElement> = {
   "/roles": <RolesPage />,
   "/organization": <OrganizationPage />,
   "/audit": <AuditPage />,
+  "/documents": <DocumentsPage />,
+  "/documents/upload": <UploadPage />,
+  "/processing": <ProcessingPage />,
 };
 
 export function App() {
@@ -48,6 +55,7 @@ export function App() {
                       element={IMPLEMENTED[route.path] ?? <PlannedPage route={route} />}
                     />
                   ))}
+                  <Route path="/documents/:documentId" element={<DocumentDetailPage />} />
                   <Route path="*" element={<NotFoundPage />} />
                 </Routes>
               </AppShell>

@@ -143,8 +143,20 @@ def db(migrated_engine: Engine) -> Iterator[Session]:
 
 
 @pytest.fixture
-def db_settings() -> Settings:
-    return make_settings(db={"url": TEST_DB_URL})  # type: ignore[arg-type]
+def db_settings(tmp_path) -> Settings:
+    """Settings for a database test: real Postgres, temporary storage, inline jobs."""
+    return make_settings(
+        db={"url": TEST_DB_URL},  # type: ignore[arg-type]
+        storage_root=str(tmp_path / "storage"),
+        ingestion_inline=True,
+    )
+
+
+@pytest.fixture
+def storage_root(db_settings: Settings):
+    from pathlib import Path
+
+    return Path(db_settings.storage_root)
 
 
 @pytest.fixture

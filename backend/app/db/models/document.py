@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     BigInteger,
@@ -31,6 +32,9 @@ from app.db.models.enums import (
     SubjectType,
     pg_enum,
 )
+
+if TYPE_CHECKING:
+    from app.db.models.ingestion import Chunk, DocumentPage, IngestionJob
 
 
 class Document(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
@@ -63,6 +67,15 @@ class Document(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     permissions: Mapped[list[DocumentPermission]] = relationship(
+        back_populates="document", cascade="all, delete-orphan"
+    )
+    pages: Mapped[list[DocumentPage]] = relationship(  # noqa: F821
+        back_populates="document", cascade="all, delete-orphan"
+    )
+    chunks: Mapped[list[Chunk]] = relationship(  # noqa: F821
+        back_populates="document", cascade="all, delete-orphan"
+    )
+    jobs: Mapped[list[IngestionJob]] = relationship(  # noqa: F821
         back_populates="document", cascade="all, delete-orphan"
     )
 

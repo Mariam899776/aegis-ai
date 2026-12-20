@@ -41,8 +41,9 @@ Status as of Milestone 1. Each row names where the control lives, and what verif
 | RBAC enforced at the service boundary | **Implemented** | `app/api/deps.py` (`require_permissions`) | `tests/test_rbac_api.py` |
 | Tenant isolation on every query | **Implemented** | `app/db/repositories/base.py`, `documents.py` | `tests/test_tenant_isolation.py`, `tests/test_isolation_coverage.py` |
 | Document-level permissions | **Implemented** (enforcement) | `app/services/tenancy/documents.py` | `tests/test_document_permissions.py` |
+| Permission-aware document reads | **Implemented** | `app/services/tenancy/documents.py` | `tests/test_document_permissions.py` |
 | Permission-aware retrieval and graph traversal | Milestones 6, 7 | store adapters | planned |
-| Upload validation (extension, MIME, magic bytes, size) | Milestone 3 | `app/services/ingestion` | planned |
+| Upload validation (magic bytes, extension agreement, size) | **Implemented** | `app/services/ingestion/validation.py` | `tests/test_ingestion.py::test_a_file_whose_bytes_do_not_match_its_name_is_refused`, `::test_an_oversized_upload_is_refused_before_storage` |
 | Prompt-injection defence | Milestone 10 | `app/services/agents` | planned (injection corpus) |
 | Append-only audit log (writes and tenant-scoped reads) | **Implemented** | `app/db/models/audit.py`, `app/api/v1/endpoints/audit.py` | `tests/test_tenant_isolation.py::test_audit_log_only_shows_the_callers_organization` |
 | Secrets never committed | **Implemented** | `.gitignore`, `.env.example`, CI | reviewed |
