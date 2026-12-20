@@ -572,6 +572,8 @@ test_the_database_refuses_an_edge_without_a_chunk
 - The corpus expansion **landed and changed the answer**. 63 documents, 106 answerable questions in
   five classes, every expected answer verified against its source document before the question file
   is written. Dense recall@5 fell from 1.000 to 0.849, which is the falsifiable criterion this
+  (superseded in Milestone 11: the set is now 219 questions and dense recall@5 is 0.724, hybrid
+  0.766, hybrid+rerank 0.832, in `docs/EVALUATION.md`).
   milestone set, and with a benchmark that can discriminate, hybrid now beats dense on every metric
   (recall@1 0.547 vs 0.462, recall@5 0.877 vs 0.849, MRR 0.699 vs 0.619, +4 ms). The earlier
   "hybrid lost" finding was a property of the corpus, not of hybrid retrieval, and `docs/RETRIEVAL.md`
