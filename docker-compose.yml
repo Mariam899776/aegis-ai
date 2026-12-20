@@ -115,9 +115,8 @@ services:
       start_period: 20s
     restart: unless-stopped
 
-  # The Celery worker is added in Milestone 3, together with the ingestion
-  # tasks it will run. Redis is already running so that the switch is a one-line
-  # change, and no service in this file points at code that does not exist yet.
+  # Ingestion runs in the API process, so there is no worker service here. Redis
+  # is still started for the cache and rate-limit paths that use it.
 
   frontend:
     build:
