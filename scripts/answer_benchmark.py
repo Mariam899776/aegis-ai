@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -92,12 +93,35 @@ def main() -> int:
     parser.add_argument("--split", default="dev", choices=["dev", "held_out", "all"])
     parser.add_argument("--limit", type=int, default=0, help="0 means every selected question")
     parser.add_argument(
+        "--retrieval-mode",
+        default=None,
+        choices=["dense", "hybrid", "hybrid_rerank"],
+        help="override AEGIS_RETRIEVAL_MODE; abstention does not need the cross-encoder",
+    )
+    parser.add_argument(
+        "--answer-coverage",
+        type=float,
+        default=None,
+        help="override AEGIS_ANSWER_MIN_COVERAGE, the threshold that decides abstention",
+    )
+    parser.add_argument(
         "--only-unanswerable",
         action="store_true",
         help="ask only the questions the corpus does not answer, to measure abstention",
     )
     parser.add_argument("--json", type=pathlib.Path, default=None)
     args = parser.parse_args()
+
+    # The settings are read from the environment when the app is built, so an override has to
+    # be set before the client exists. The overrides are recorded in the result, because a
+    # threshold study whose settings are not in its output is not reproducible.
+    overrides: dict[str, object] = {}
+    if args.retrieval_mode:
+        os.environ["AEGIS_RETRIEVAL_MODE"] = args.retrieval_mode
+        overrides["retrieval_mode"] = args.retrieval_mode
+    if args.answer_coverage is not None:
+        os.environ["AEGIS_ANSWER_MIN_COVERAGE"] = str(args.answer_coverage)
+        overrides["answer_min_coverage"] = args.answer_coverage
 
     questions = json.loads(rb.QUESTIONS.read_text())["questions"]
     if args.split != "all":
@@ -203,6 +227,7 @@ def main() -> int:
         "git_sha": git_sha(),
         "config_hash": config_hash(),
         "split": args.split,
+        "overrides": overrides,
         "questions": len(questions),
         "documents": len(by_id),
         "presented_claims": presented,

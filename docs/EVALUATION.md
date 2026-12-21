@@ -197,3 +197,35 @@ What this shows, stated plainly:
   tens of seconds instead of the ~3 seconds it costs on an idle machine, which puts a full split
   run past an hour. The numbers above are 30-question samples, and they are labelled as such rather
   than presented as full-split results.
+
+## The abstention threshold, with the curve
+
+Abstention is decided by `answer_min_coverage`: the share of the question's terms the accepted
+claim covers. The study below ran **without the reranker** (`hybrid`, not `hybrid_rerank`) and with
+that choice recorded in each result: abstention is a property of a cutoff against retrieval quality,
+and a cross-encoder costing twenty times the latency adds noise to a study about a cutoff. These
+numbers therefore do not describe the full pipeline, and they are not presented as if they did.
+
+63 documents, `hybrid`, 2026-12-21:
+
+| `answer_min_coverage` | False abstention (20 dev questions) | Correct abstention (5 unanswerable) |
+| --- | --- | --- |
+| 0.34 (current) | 0.200 | 0.800 |
+| 0.50 | 0.350 | 1.000 |
+
+Both settings either side of the current value, and neither is acceptable:
+
+- At **0.34** the system refuses one answerable question in five and still answers one unanswerable
+  question in five.
+- At **0.50** it refuses every unanswerable question correctly, and refuses more than a third of the
+  answerable ones. That is a system that abstains its way to a good abstention score.
+
+Raising the threshold buys correct abstention at roughly 1.5 points of false abstention per 0.1 of
+coverage, which is not a trade worth tuning: it is evidence that coverage is a weak signal for
+"can this be answered", because it measures how much of the question's wording appears in the
+claim, not whether the claim answers the question. The next step is a better signal (a score margin
+between the best and second-best passage, or a judge on the claim-question pair), not a different
+number in the same slot. Tuning this knob further would produce a nicer table and a worse system.
+
+The held-out split has not been run at either setting yet; that is the next measurement, and it is
+reported separately when it exists.
