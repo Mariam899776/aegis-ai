@@ -123,3 +123,44 @@ here so the harness cannot quietly redefine them once the numbers exist.
 - `cost`: in this deployment there is no paid model in the answering path, so cost is zero by
   design and the real price is latency. Latency is reported per mode, and a mode that buys recall
   with 20x the latency says so in the same table.
+
+## Measured: answering
+
+`scripts/answer_benchmark.py` asks the questions through the real agent path (`POST /agent/runs`)
+and re-checks every presented claim against the source file itself, independently of the
+validator that admitted it. Run on 2026-12-21 at `0157726`, config hash `0731d842692b`, 63
+documents.
+
+**First 30 dev-split questions (all answerable):**
+
+| Metric | Value |
+| --- | --- |
+| Presented claims | 60 |
+| Faithfulness | 1.000 |
+| Unsupported claim rate | 0.000 |
+| Citation accuracy | 1.000 |
+| Withheld claims | 0 |
+| False abstention | 0.133 (4 of 30 answerable questions abstained) |
+| Mean latency | 1764 ms |
+
+**The five unanswerable questions:**
+
+| Metric | Value |
+| --- | --- |
+| Correct abstention | 0.800 (4 of 5) |
+| Claims presented on the one it answered | 3 |
+
+Read the two tables together, because either alone flatters the system.
+
+- **Faithfulness 1.000 with zero withheld claims is a property of the design, not a triumph.** The
+  answer is extractive: every claim is a quotation from a chunk, so a quote that is in the chunk is
+  in the page. The metric exists to catch the day that stops being true, and the run that reports
+  it must not present it as evidence of quality. The number that carries information here is false
+  abstention: **one answerable question in seven** got no answer.
+- **Correct abstention 0.800 means one unanswerable question in five produced a confident,
+  well-cited answer to a different question.** Its claims are faithful, which is exactly why this
+  is the dangerous failure: nothing in the output looks wrong. The abstention threshold was set on
+  a smaller corpus and has not been tuned on this one.
+- These are the first 30 dev questions, not the whole set, and the unanswerable set is five
+  questions. Both are too small to treat as stable, and the numbers are reported at this size
+  rather than withheld until they look better.
