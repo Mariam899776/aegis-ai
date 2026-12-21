@@ -229,3 +229,20 @@ number in the same slot. Tuning this knob further would produce a nicer table an
 
 The held-out split has not been run at either setting yet; that is the next measurement, and it is
 reported separately when it exists.
+
+## The alternative that was rejected: a judge in the answering path
+
+The obvious fix for the abstention problem is a model that reads the question and the claim and
+decides whether the claim answers it. It is rejected here, and the reason is not cost.
+
+A judge in the answering path would decide what counts as answerable, which means the abstention
+claim could no longer be checked against the documents: the system would be graded on whether it
+agrees with a model, and the project's central promise, that every claim traces to a sentence in a
+source, would stop being falsifiable at exactly the point where it matters. A judge can still be
+used to *measure* the system from outside, where its errors are visible in a report rather than
+hidden inside the thing being measured.
+
+The replacement being built is a score margin: the gap between the best passage and the next best
+one for the same question. It is deterministic, it needs no model in the answering path, and its
+curve will be published the same way the coverage curve above was, on both splits, so the next
+reader sees where it stops working rather than only where the tuning stopped.
