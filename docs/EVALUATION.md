@@ -164,3 +164,36 @@ Read the two tables together, because either alone flatters the system.
 - These are the first 30 dev questions, not the whole set, and the unanswerable set is five
   questions. Both are too small to treat as stable, and the numbers are reported at this size
   rather than withheld until they look better.
+
+## Dev and held-out, reported separately
+
+Same harness, same corpus, 30 questions from each split, run at `edaccfd`. The splits are never
+blended into one figure: a single number is how a project convinces itself it generalises.
+
+| Metric | Dev (30 questions) | Held-out (30 questions) |
+| --- | --- | --- |
+| Answerable questions | 30 | 29 |
+| Unanswerable questions | 0 | 1 |
+| Presented claims | 60 | 46 |
+| Faithfulness | 1.000 | 1.000 |
+| Citation accuracy | 1.000 | 1.000 |
+| Withheld claims | 0 | 0 |
+| Unverifiable claims | 0 | 1 |
+| False abstention | 0.133 | **0.241** |
+| Correct abstention | not measured (no unanswerable question in the sample) | 1.000 (1 of 1) |
+| Mean latency | 1764 ms | 2498 ms |
+
+What this shows, stated plainly:
+
+- **False abstention nearly doubles on the held-out questions** (0.133 to 0.241). The threshold
+  under-answers on questions it was not set against, which is the generalisation failure the split
+  exists to expose.
+- The held-out "correct abstention 1.000" is one question. It is reported because the definition
+  says to report it, and it means nothing at that size; it is not evidence of anything.
+- One claim could not be verified because its source is a format this harness does not read. It is
+  counted separately rather than as a failure, because "the quote is wrong" and "I could not look"
+  are different facts.
+- The full 176-question dev run was started and abandoned: under memory pressure each question cost
+  tens of seconds instead of the ~3 seconds it costs on an idle machine, which puts a full split
+  run past an hour. The numbers above are 30-question samples, and they are labelled as such rather
+  than presented as full-split results.
